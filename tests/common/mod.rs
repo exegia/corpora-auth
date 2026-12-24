@@ -3,13 +3,13 @@
 
 use std::sync::{Arc, Mutex};
 
+use corpora_auth::ceremony::{Availability, CeremonyOutcome, CeremonyProvider};
+use corpora_auth::config::{SessionPersistence, ValidatedConfig};
+use corpora_auth::engine::AuthEngine;
+use corpora_auth::models::{AuthChangePayload, Session};
+use corpora_auth::persistence::{MemoryStore, SessionStore};
+use corpora_auth::state::AuthCore;
 use serde_json::{json, Value};
-use tauri_plugin_supabase_auth::ceremony::{Availability, CeremonyOutcome, CeremonyProvider};
-use tauri_plugin_supabase_auth::config::{SessionPersistence, ValidatedConfig};
-use tauri_plugin_supabase_auth::engine::AuthEngine;
-use tauri_plugin_supabase_auth::models::{AuthChangePayload, Session};
-use tauri_plugin_supabase_auth::persistence::{MemoryStore, SessionStore};
-use tauri_plugin_supabase_auth::state::AuthCore;
 use wiremock::MockServer;
 
 pub struct Harness {
@@ -133,7 +133,7 @@ pub fn gotrue_authorize_response(provider_url: &str) -> Value {
     json!({ "url": provider_url })
 }
 
-/// Plugin-format (camelCase) session JSON as the stores persist it.
+/// Persisted (camelCase) session JSON as the stores persist it.
 pub fn stored_session_json(access_token: &str, expires_in_secs: i64) -> String {
     json!({
         "accessToken": access_token,
@@ -220,7 +220,7 @@ pub fn gotrue_error(error_code: &str, msg: &str) -> Value {
 }
 
 /// Fixture WebAuthn credential JSON, shaped like `navigator.credentials`
-/// output. Content is opaque to the plugin (passed through verbatim).
+/// output. Content is opaque to the client (passed through verbatim).
 pub fn fixture_credential(kind: &str) -> String {
     json!({
         "id": "dGVzdC1jcmVkLWlk",

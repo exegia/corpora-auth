@@ -1,57 +1,16 @@
 ---
-title: "Introduction"
-description: "Supabase authentication for Tauri v2 desktop apps: a Rust plugin, typed webview bindings, and React hooks shipped from one lockstep version."
+title: "Corpora Auth"
+description: "Supabase authentication for native Rust apps, browser apps and React."
 ---
 
-<img src="/images/banner.png" alt="Introduction banner" width="100%" />
+[Pin the repository as a Git submodule](/plugin/installation) and choose the client for your app.
 
-Desktop authentication has a few problems the web does not: token storage that is not a plain-text JSON file, OAuth redirects with no web server to redirect to, sessions that survive a restart, and background refreshes that must never race a sign-out. This plugin solves them once and exposes the result to both sides of a Tauri app.
+| Client | Use it for |
+| --- | --- |
+| [Rust](/plugin/rust-api) | Native applications using Tokio, OS credential storage and browser-based OAuth |
+| [TypeScript](/plugin/javascript-api) | Browser sessions, redirects and WebAuthn through Supabase |
+| [React](/components/overview) | Hooks for sign-in, sessions, onboarding, identity linking and passkeys |
 
-## What ships
+The Rust and browser clients manage their own sessions. React shares the browser client.
 
-| Artifact                       | What it is                                                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `tauri-plugin-supabase-auth`   | The Rust plugin. Owns the session, the keychain, the OAuth loopback, and the refresh task                         |
-| `@exegia/plugin-supabase-auth` | Typed webview bindings over `invoke`, plus push auth-state events                                                 |
-| `@exegia/use-auth`              | React hooks built on the bindings: session, auth actions, onboarding, identities, passkeys |
-
-All three are versioned in lockstep from one repository.
-
-## Guarantees worth knowing
-
-<Columns cols={2}>
-  <Card title="Refresh tokens never reach the webview" icon="shield">
-    Sessions crossing the IPC boundary are sanitized. Only Rust sees the full
-    session.
-  </Card>
-  <Card title="No zombie sessions" icon="lock">
-    Every mutation serializes through one lock held across the network await, so
-    a sign-out racing a background refresh always ends fully signed out.
-  </Card>
-  <Card title="Offline-friendly" icon="plane">
-    Launching offline with an unexpired stored session keeps you signed in;
-    refresh retries in the background. Corrupt or revoked stored sessions
-    degrade to signed-out, never a crash.
-  </Card>
-  <Card title="Nothing hangs" icon="timer">
-    Every call resolves or rejects within a 15 second network budget. A stalled
-    request surfaces as a `network` error, not a pending promise.
-  </Card>
-</Columns>
-
-## Where to go next
-
-<Columns cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Install, configure, and sign someone in.
-  </Card>
-  <Card title="React hooks" icon="anchor" href="/components/overview">
-    Session state and never-throwing auth actions, with no UI of their own.
-  </Card>
-  <Card title="JavaScript API" icon="code" href="/plugin/javascript-api">
-    Every binding, and the structured error type behind each rejection.
-  </Card>
-  <Card title="Permissions" icon="key" href="/plugin/permissions">
-    The default command set, and the account mutations you opt into.
-  </Card>
-</Columns>
+Start with the [quickstart](/quickstart) or [configure providers](/plugin/provider-setup) for OAuth and passkeys.

@@ -7,10 +7,7 @@
 //! fully signed out — the refresh re-checks state under the lock and can never
 //! resurrect a terminated session.
 //!
-//! `AuthCore` is deliberately independent of Tauri: events go to registered
-//! listener callbacks (the plugin registers one that forwards to
-//! `AppHandle::emit`), which keeps the whole state machine testable with
-//! wiremock alone.
+//! Listeners receive sanitized session events.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -61,7 +58,7 @@ pub struct AuthCore {
     /// App-supplied WebAuthn ceremony provider (feature 004). Takes
     /// precedence over the built-in for the target OS (FR-006).
     ceremony: std::sync::Mutex<Option<Arc<dyn CeremonyProvider>>>,
-    /// Built-in (OS) ceremony provider, installed at plugin init.
+    /// Built-in (OS) ceremony provider, installed at client startup.
     builtin_ceremony: std::sync::Mutex<Option<Arc<dyn CeremonyProvider>>>,
 }
 

@@ -12,7 +12,7 @@
 
 Today the UI kit's sign-up block creates an account and stops. Real applications almost always need more: a profile (display name, avatar, preferences), a graceful path through email confirmation, and a guarantee that a user who reaches the app proper is both signed in *and* minimally profiled. Every adopter currently hand-builds this journey.
 
-This feature adds a **sign-up onboarding flow** to the UI kit: a pre-assembled, multi-step experience that takes an end user from "no account" to "signed in with a completed profile", including the email-confirmation waiting state, interruption recovery, and developer-defined profile steps. It builds entirely on the authentication plugin's existing operations; no new authentication capabilities are introduced.
+This feature adds a **sign-up onboarding flow** to the UI kit: a pre-assembled, multi-step experience that takes an end user from "no account" to "signed in with a completed profile", including the email-confirmation waiting state, interruption recovery, and developer-defined profile steps. It builds entirely on the authentication client's existing operations; no new authentication capabilities are introduced.
 
 The audience is application developers integrating the kit; the beneficiaries are their end users, who get a coherent first-run experience instead of a bare credentials form.
 
@@ -134,7 +134,7 @@ An application developer tailors the flow to their product: they define which pr
 
 ## Assumptions
 
-- The flow is delivered as part of the existing UI kit and composes the authentication plugin's existing operations (registration, confirmation-code verification, profile update, session/state queries); no new plugin authentication capabilities are required.
+- The flow is delivered as part of the existing UI kit and composes the authentication client's existing operations (registration, confirmation-code verification, profile update, session/state queries); no new client authentication capabilities are required.
 - Onboarding progress (FR-007) is stored in the user's account profile metadata, making status portable across devices and consistent with the kit's no-backend-required posture; applications wanting server-enforced onboarding can layer their own checks.
 - Avatar collection in v1 means a URL or a choice among app-provided options stored as profile metadata; binary file upload to storage is out of scope (it would introduce a storage dependency beyond authentication).
 - Email-based registration is the entry point for v1; onboarding after OAuth or passwordless first sign-in (profile-completion-only runs) is supported implicitly by resumption (Story 3), since those users simply have no incomplete credentials step.

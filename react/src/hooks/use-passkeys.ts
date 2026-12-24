@@ -9,7 +9,7 @@ import {
   signInWithPasskey,
   onAuthStateChange,
   AuthError
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 import { useSession } from "@/hooks/use-session";
 import type { PasskeyActionResult, PasskeysStatus, UsePasskeysResult, Passkey, PasskeyCapability, PasskeySignInResult, PasskeyRegistrationResult } from "@/types/passkeys";
 
@@ -86,7 +86,7 @@ export function usePasskeys(): UsePasskeysResult {
   }, [sessionStatus, refresh]);
 
   // Event-driven refresh after register/rename/delete (also from elsewhere
-  // in the app — the plugin emits PASSKEYS_CHANGED globally).
+  // in the app — when a host forwards PASSKEYS_CHANGED).
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;

@@ -49,7 +49,7 @@ jobs:
             set -e
             rustc --version && cargo clippy --version && cargo fmt --version
             bun --version && node --version && supabase --version
-            pkg-config --exists webkit2gtk-4.1 && echo "webkit2gtk-4.1 present"
+            pkg-config --exists dbus-1 && echo "dbus-1 present"
           '
 
       # Pull requests validate the image but never publish it.

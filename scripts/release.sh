@@ -52,9 +52,9 @@ cmd_guard() {
         || reject "main only accepts PRs from release/vX.Y.Z (got '$HEAD')"
 
       # The crate and both packages ship one number. A PR that bumped only some
-      # of them would publish tauri-plugin-supabase-auth and @exegia/use-auth
+      # of them would publish corpora-auth and @exegia/use-auth
       # under different versions, and nothing downstream could tell.
-      "$VERSION_SH" check || reject "the three manifests declare different versions"
+      "$VERSION_SH" check || reject "release versions disagree in the manifests or bun.lock"
 
       local want
       want="release/v$(version)"
@@ -95,7 +95,7 @@ cmd_pr() {
   body="$(mktemp)"
   {
     printf 'Release **v%s**.\n\n' "$version"
-    printf 'Pin the Corpora Auth submodule to `v%s` for the Rust plugin, web bindings and React hooks.\n\n## Changes\n\n' "$version"
+    printf 'Pin the Corpora Auth submodule to `v%s` for the Rust crate, web bindings and React hooks.\n\n## Changes\n\n' "$version"
     cmd_notes "origin/main..origin/$branch"
     printf '\n---\nRefreshed automatically whenever a PR lands on `%s`.\n' "$branch"
   } > "$body"
@@ -136,7 +136,7 @@ cmd_branch() {
 
   git checkout --quiet -B "$branch" origin/main
   "$VERSION_SH" set "$version"
-  git add guest-js/package.json react/package.json Cargo.toml Cargo.lock examples/tauri-app/src-tauri/Cargo.lock bun.lock
+  git add guest-js/package.json react/package.json Cargo.toml Cargo.lock bun.lock
   git commit --quiet -m "chore(release): open v$version"
   git push --quiet -u origin "$branch"
   ok "opened $branch"

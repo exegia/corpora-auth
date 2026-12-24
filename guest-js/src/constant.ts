@@ -1,8 +1,5 @@
 import type { AuthError } from "@/types";
 
-export const PLUGIN = "plugin:supabase-auth|";
-export const AUTH_CHANGED_EVENT = "supabase-auth://auth-state-changed";
-
 export const ERROR_KINDS = new Set([
   "invalidCredentials",
   "emailAlreadyRegistered",
@@ -22,7 +19,7 @@ export const ERROR_KINDS = new Set([
   "unknown",
 ]);
 
-/** Type guard for structured plugin errors carried by rejected promises. */
+/** Type guard for structured authentication errors carried by rejected promises. */
 export function isAuthError(e: unknown): e is AuthError {
   return (
     typeof e === "object" &&

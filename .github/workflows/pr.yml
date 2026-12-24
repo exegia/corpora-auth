@@ -48,7 +48,7 @@ jobs:
         run: make pr-guard
 
   # `make ci` is install + check + test + build: cargo fmt/clippy, tsc across
-  # the TypeScript packages, the Rust and hook suites, both npm builds, and
+  # the TypeScript packages, the Rust and hook suites, the browser builds, and
   # `cargo publish --dry-run` for the crate.
   check:
     name: check
@@ -59,7 +59,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev
+          sudo apt-get install -y libdbus-1-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -115,7 +115,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libdbus-1-dev
+          sudo apt-get install -y libdbus-1-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # Pinned, not `latest`: resolving `latest` is an unauthenticated GitHub API

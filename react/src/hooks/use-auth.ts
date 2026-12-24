@@ -9,7 +9,7 @@ import {
   signUp,
   updateUser,
   verifyOtp
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 
 import type { AuthActions, AuthResult, AuthError } from "@/types";
 
@@ -52,7 +52,7 @@ export const authActions: AuthActions = {
 };
 
 /**
- * Stable async auth actions wrapping the plugin bindings — the same
+ * Stable async auth actions wrapping the browser client — the same
  * `authActions` object on every render, in every component.
  */
 export function useAuth(): AuthActions {

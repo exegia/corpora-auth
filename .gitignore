@@ -12,8 +12,6 @@ build/
 .env.*
 !.env.example
 
-# Tauri
-examples/tauri-app/src-tauri/gen/
 
 # OS / editors
 .DS_Store

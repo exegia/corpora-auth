@@ -1,4 +1,4 @@
-# Linux build/test toolchain for tauri-plugin-supabase-auth.
+# Linux build/test toolchain for corpora-auth.
 #
 # Reproduces what the ubuntu jobs in .github/workflows/ci.yml install, so a
 # macOS or Windows developer can run the Linux build locally and CI can skip
@@ -14,13 +14,13 @@ FROM ubuntu:24.04
 # makes the package inherit the repo's access and show up on the repo page.
 # Without it the package lands unlinked and has to be wired up by hand.
 LABEL org.opencontainers.image.source="https://github.com/exegia/corpora-auth" \
-      org.opencontainers.image.description="Linux build/test toolchain for tauri-plugin-supabase-auth" \
+      org.opencontainers.image.description="Linux build/test toolchain for corpora-auth" \
       org.opencontainers.image.licenses="MIT OR Apache-2.0"
 
 # Pinned deliberately: the point of the image is that everyone gets the same
 # toolchain. bun tracks package.json's packageManager field.
 ARG RUST_VERSION=stable
-ARG BUN_VERSION=1.3.2
+ARG BUN_VERSION=1.5.0
 ARG NODE_VERSION=20.20.2
 ARG SUPABASE_VERSION=2.111.0
 
@@ -30,10 +30,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     BUN_INSTALL=/usr/local/bun
 ENV PATH=$CARGO_HOME/bin:$BUN_INSTALL/bin:$PATH
 
-# The Tauri system dependencies are copied verbatim from ci.yml's `rust` job —
-# that exact line is proven on ubuntu-24.04, so it is not "modernised" here.
+# Linux Secret Service uses D-Bus.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev \
+      libdbus-1-dev \
       build-essential pkg-config libssl-dev \
       ca-certificates curl git unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
@@ -69,10 +68,10 @@ RUN arch="$(dpkg --print-architecture)" \
 
 # Fail the build rather than shipping an image that only looks right. The
 # pkg-config check is the one that matters: apt can succeed while leaving the
-# .pc file unusable, and that is exactly what a cargo build of the plugin needs.
+# .pc file unusable, and that is exactly what the Linux keyring backend needs.
 RUN cargo --version && rustc --version && cargo clippy --version && cargo fmt --version \
     && bun --version && node --version && supabase --version \
-    && pkg-config --exists webkit2gtk-4.1 \
+    && pkg-config --exists dbus-1 \
     && echo "toolchain OK"
 
 WORKDIR /work

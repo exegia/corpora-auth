@@ -1,16 +1,11 @@
-# web-app
+# Web example
 
-Browser-only demo of `@exegia/use-auth` — the hooks wired to a small hand-written
-form, served by a plain Bun dev server with no Tauri shell around it. It really
-signs in: outside Tauri the bindings dispatch to supabase-js and talk to your
-Supabase project directly, so this exercises the same hooks the native app runs,
-against a real backend.
+This Bun app uses `@exegia/use-auth` to sign in to your Supabase project.
 
 ## Configuration
 
-The browser half of the bindings has no `tauri.conf.json` to read, so the app
-supplies the project settings itself — `src/frontend.tsx` calls `configureWeb`
-from `@exegia/plugin-supabase-auth/web` **before** `createRoot(...).render(...)`,
+`src/frontend.tsx` calls `configureWeb`
+from `@exegia/corpora-auth/web` **before** `createRoot(...).render(...)`,
 with the values `src/supabase-config.ts` reads from the environment. Miss the
 call and every action resolves `{ ok: false, error: { kind: "configuration" } }`
 instead of throwing, which reads as a broken backend.
@@ -29,8 +24,7 @@ inlines that prefix for the dev server and `build.ts` passes the same
 stays server-side and arrives as `undefined`.
 
 For the local stack, `make supabase-up` then `supabase status` prints both
-values; the anon key is the well-known public dev key also hard-coded in
-`examples/tauri-app/src-tauri/tauri.conf.json`. `supabase/config.toml` already
+values. `supabase/config.toml` already
 lists `http://127.0.0.1:3000` as the site URL, which is where this app serves.
 
 An app that also has a supabase-js data client should pass its auth client
@@ -43,7 +37,7 @@ configureWeb({ client: supabase.auth });
 This demo leaves `usePasskeys()` out to stay small. Passkeys do work on the web
 (supabase-js runs the WebAuthn ceremony in the page), but they need a secure
 context and the feature enabled on the project — see the
-[hooks README](../../react/README.md#web-vs-tauri).
+[hooks README](../../react/README.md#configuration).
 
 ## Running it
 
@@ -82,7 +76,7 @@ files into this app's TypeScript program, and force this app to re-declare the p
 app uses for its own `src/`.
 
 So `tsconfig.json` maps `@exegia/use-auth` to `../../react/dist`, which is what a
-published consumer resolves, and `skipLibCheck` keeps the declarations cheap.
+submodule consumer resolves, and `skipLibCheck` keeps the declarations cheap.
 Bun honours tsconfig `paths` too, so the bundle and the types come from the same
 place — which is why the targets above build the package first, and why a stale
 `react/dist` shows up as a stale app.

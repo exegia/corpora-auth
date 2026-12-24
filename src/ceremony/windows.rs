@@ -275,7 +275,7 @@ impl WindowsCeremony {
     fn asserted_origin(&self) -> Result<&str, CeremonyOutcome> {
         self.origin.as_deref().ok_or_else(|| {
             CeremonyOutcome::Unsupported(
-                "the built-in Windows ceremony needs 'passkeys.origin' in the plugin config \
+                "the built-in Windows ceremony needs 'passkeys.origin' in the client config \
                  (an origin listed in the project's GOTRUE_WEBAUTHN_RP_ORIGINS)"
                     .to_string(),
             )

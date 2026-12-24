@@ -4,7 +4,7 @@
 //! `ASAuthorizationPlatformPublicKeyCredentialProvider` (macOS 13+). The OS
 //! builds `clientDataJSON` itself — the asserted origin comes from the app's
 //! Associated Domains binding (`webcredentials:<rp-id>` entitlement + AASA
-//! file on the RP-ID domain), not from plugin config, so `passkeys.origin`
+//! file on the RP-ID domain), not from client config, so `passkeys.origin`
 //! is not used on this platform.
 //!
 //! `create`/`get` are called on a blocking thread (FR-014: no timeout spans

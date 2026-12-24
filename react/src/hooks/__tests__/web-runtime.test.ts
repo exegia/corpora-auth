@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@exegia/plugin-supabase-auth", () => import("@/test/mocks"));
+vi.mock("@exegia/corpora-auth", () => import("@/test/mocks"));
 
 import { authActions, useAuth } from "@/hooks/use-auth";
 import { usePasskeys } from "@/hooks/use-passkeys";
@@ -13,11 +13,7 @@ beforeEach(() => {
 });
 
 /**
- * On the web the bindings dispatch to `@exegia/plugin-supabase-auth/web`,
- * which rejects every call with kind `"configuration"` until the host app has
- * called `configureWeb(...)` at startup. The hooks must surface that as an
- * ordinary structured failure — the same shape a tauri app gets from a
- * misconfigured plugin — and never throw.
+ * An unconfigured host must receive a structured failure from every hook.
  */
 function unconfiguredWeb(): void {
   const err = bindings.makeAuthError(
@@ -45,8 +41,7 @@ function unconfiguredWeb(): void {
 }
 
 /**
- * Passkeys do exist on the web path, but they have more ways to be
- * unavailable than on tauri: the capability probe reports unusable outside a
+ * The capability probe reports unavailable outside a
  * secure context or in a browser without `PublicKeyCredential` (jsdom, for
  * one), and an authenticator that cannot do discoverable credentials makes
  * the ceremony reject with kind `"passkeyUnsupported"`. This is that device.
@@ -125,7 +120,7 @@ describe("web: unconfigured bindings", () => {
 
   it("tolerates a rejecting onAuthStateChange subscription", async () => {
     // Regression: the subscription chains ended in `.then(...)` with no
-    // `.catch`. On tauri `listen()` never rejects, so nothing showed it; an
+    // `.catch`. An
     // unconfigured web binding rejects and the failure escaped the effect as
     // an unhandled rejection. Vitest reports one of those as a run-level
     // error, which is what makes this assertion meaningful.

@@ -160,10 +160,10 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# The three loopback entries are the plugin's OAuth callback: it binds the first
+# The three loopback entries are the Rust client's OAuth callback: it binds the first
 # free port from `oauth.callbackPorts` and asks GoTrue to redirect there. These
 # are matched EXACTLY, so all three must be listed or the round-trip dies after
-# the provider consent screen with a redirect error rather than a plugin error.
+# the provider consent screen with a redirect error rather than a client error.
 additional_redirect_urls = [
   "https://127.0.0.1:3000",
   "http://127.0.0.1:43823/callback",
@@ -203,7 +203,7 @@ enabled = true
 [auth.webauthn]
 rp_display_name = "Supabase Auth Example"
 rp_id = "localhost"
-rp_origins = ["http://localhost:1420", "http://127.0.0.1:1420", "tauri://localhost"]
+rp_origins = ["http://localhost:3000"]
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.

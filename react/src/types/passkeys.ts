@@ -1,4 +1,4 @@
-import type { AuthError, Passkey, PasskeyCapability, PasskeyRegistrationResult, PasskeySignInResult } from "@exegia/plugin-supabase-auth";
+import type { AuthError, Passkey, PasskeyCapability, PasskeyRegistrationResult, PasskeySignInResult } from "@exegia/corpora-auth";
 
 
 

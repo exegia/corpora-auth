@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 # Shared shell helpers for this repo's Makefile scripts.
-#
-# Sourced by scripts/*.sh at the root and by examples/tauri-app/scripts/lib.sh,
-# which layers the example app's own defaults on top. Keep everything here
-# generic — anything that mentions the example app belongs in that file.
-
 set -euo pipefail
 
 : "${REPO_ROOT:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"

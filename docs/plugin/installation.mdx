@@ -1,57 +1,39 @@
 ---
 title: "Installation"
-description: "Add the Rust plugin to a Tauri v2 app and install the typed webview bindings."
+description: "Pin Corpora Auth in your repository and prepare the clients you need."
 ---
-
-The plugin has three installable pieces. The Rust crate is required; the bindings are required if the webview needs to authenticate; the React hooks are optional.
-
-## Requirements
-
-| Requirement | Notes |
-| --- | --- |
-| Tauri | v2 |
-| Rust | Whatever your Tauri app already uses |
-| Platforms | macOS, Windows, Linux. Mobile targets are not supported |
-| Supabase | Any GoTrue-backed project: hosted, self-hosted, or a local `supabase start` stack |
-| Node | Required alongside bun — the TypeScript toolchain spawns it |
 
 ## Pin the submodule
 
-From the app root, pin the plugin, bindings and hooks to one revision.
+From the app root, pin the Rust crate, browser client and hooks to one revision.
 
 ```bash
 git submodule add https://github.com/exegia/corpora-auth.git vendor/corpora-auth
-git -C vendor/corpora-auth checkout v0.14.0
+git -C vendor/corpora-auth checkout v0.15.0
 git add .gitmodules vendor/corpora-auth
-make -C vendor/corpora-auth submodule
 ```
 
-## The Rust crate
+## Rust
 
-```toml src-tauri/Cargo.toml
+In the app’s root `Cargo.toml`, use a path relative to the manifest.
+
+```toml
 [dependencies]
-tauri-plugin-supabase-auth = { path = "../vendor/corpora-auth" }
+corpora-auth = { path = "vendor/corpora-auth" }
 ```
 
-Register it on the builder:
+Build the client inside a Tokio runtime. See the [Rust API](/plugin/rust-api).
 
-```rust src-tauri/src/lib.rs
-tauri::Builder::default()
-    .plugin(tauri_plugin_supabase_auth::init())
-    .run(tauri::generate_context!())
-    .expect("error while running tauri application");
-```
+## Browser and React
 
-`init()` reads its configuration from `tauri.conf.json` and validates it at startup. If you need to supply a custom WebAuthn ceremony provider, use `PluginBuilder` instead — see [Passkeys](/plugin/passkeys).
-
-## The frontend packages
+Run `make -C vendor/corpora-auth submodule` with Bun and Node installed.
 
 Add these entries to your app’s `package.json` dependencies. Omit `@exegia/use-auth` if you only need the bindings.
 
 ```json
 {
   "dependencies": {
-    "@exegia/plugin-supabase-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
+    "@exegia/corpora-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
     "@exegia/use-auth": "file:vendor/corpora-auth/dist-packages/react"
   }
 }
@@ -68,9 +50,3 @@ bun install --frozen-lockfile
 ```
 
 To upgrade, fetch tags inside the submodule, check out the reviewed tag and repeat the build. Update the app lockfile and commit the new submodule pointer.
-
-## Next
-
-<Card title="Configuration" icon="settings" href="/plugin/configuration">
-  Point the plugin at your project and tune persistence, refresh, and OAuth ports.
-</Card>

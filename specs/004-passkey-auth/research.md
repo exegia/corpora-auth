@@ -2,7 +2,7 @@
 
 **Branch**: `004-passkey-auth` | **Date**: 2026-07-21
 
-API surface verified against current `supabase/auth` (GoTrue) master source — the first-factor passkey routes are **not yet in the published OpenAPI**, so source is the authoritative reference. Feature shipped as beta 2026-05-28 (supabase changelog #46458). Sources: `internal/api/passkey_registration.go`, `passkey_authentication.go`, `passkey_manage.go`, `passkey_webauthn.go`, `api.go`, `apierrors/errorcode.go`, `internal/conf/configuration.go`, `internal/models/webauthn_credential.go`, migration `20260302000000_add_passkeys.up.sql`; platform ceremony sources: Tauri issue #7926, Apple AuthenticationServices docs, Microsoft WebAuthn API docs.
+The passkey routes depend on the GoTrue version. Verify the server API before upgrading.
 
 ## R1. Server API: `/auth/v1/passkeys/*`, `{challenge_id, credential}` shapes
 
@@ -33,9 +33,9 @@ Options responses are `{challenge_id: uuid, options: <PublicKeyCredential{Creati
 
 ## R4. Error mapping
 
-**Decision**: GoTrue `error_code` → plugin `ErrorKind`:
+**Decision**: GoTrue `error_code` → client `ErrorKind`:
 
-| GoTrue code (HTTP) | Plugin kind |
+| GoTrue code (HTTP) | Client kind |
 |---|---|
 | `passkey_disabled` (**404**, not 4xx-config-shaped — beware) | `Configuration` (message names `GOTRUE_PASSKEY_ENABLED` / dashboard toggle, mirrors `manual_linking_disabled` treatment) |
 | `webauthn_challenge_expired` (400) | `PasskeyChallengeExpired` (new; retryable — UI offers "try again") |
@@ -58,12 +58,6 @@ get(options_json)    -> CeremonyOutcome   // authentication prompt
 availability()       -> Available | Unavailable(reason)
 ```
 
-`CeremonyOutcome` = `Completed(credential_json) | Cancelled | Unsupported`. Registered via `Builder::ceremony_provider(...)`; an app-supplied provider takes precedence over built-ins (FR-006). Additionally, the **two-step commands** (`passkey_registration_options`/`_verify`, `passkey_authentication_options`/`_verify`) expose the raw options/credential exchange to JS so a webview- or JS-side ceremony (e.g. WebView2's working `navigator.credentials`, or a remote-hidden-window trick) can be used without any Rust provider. Both surfaces call the same engine methods — one implementation per server round-trip.
-
-**Rationale**: The webview cannot run WebAuthn on macOS (WKWebView gates `navigator.credentials` behind the Apple-approved-browser entitlement; Tauri #7926 open). The trait keeps platform code isolated; the two-step surface is the Phase 1 delivery vehicle and permanent escape hatch (US4).
-
-**Alternatives considered**: JS-callback-based provider registered from the frontend — rejected (inverts the command flow, complicates timeouts/cancellation); depending on community Tauri plugins (`tauri-plugin-webauthn`, `tauri-plugin-macos-passkey`) — rejected as runtime dependencies (both pre-1.0, plugin-in-plugin composition is awkward) but used as implementation references.
-
 ## R6. Built-in ceremonies (Phase 2): objc2 (macOS) + windows crate (Windows); none on Linux
 
 **Decision**: macOS: `ASAuthorizationPlatformPublicKeyCredentialProvider` via `objc2-authentication-services` (macOS 13+), cfg-gated. Requires the consuming **app** to carry the Associated Domains entitlement (`webcredentials:<rp-id>`) and the RP-ID domain to serve an AASA file — documented as an app-owner prerequisite (FR-015), detected at runtime as a ceremony failure mapped to `PasskeyUnsupported` with guidance. Windows: `webauthn.dll` (`WebAuthNAuthenticatorMakeCredential` / `GetAssertion`) via the `windows` crate (Windows 10 19H1+); origin passed explicitly. Linux: no built-in (no platform authenticator exists; portal work upstream is unfinished) — `availability()` reports `Unavailable`, capability check returns unusable, kit hides passkey UI (FR-007/FR-008, SC-004).
@@ -80,7 +74,7 @@ availability()       -> Available | Unavailable(reason)
 
 **Decision**: Documented checklist: enable passkeys (`GOTRUE_PASSKEY_ENABLED=true` / `[auth.passkey] enabled = true` locally / dashboard toggle); set shared WebAuthn RP config — `GOTRUE_WEBAUTHN_RP_ID` (bare domain; **changing it invalidates every existing passkey**), `GOTRUE_WEBAUTHN_RP_DISPLAY_NAME`, `GOTRUE_WEBAUTHN_RP_ORIGINS` (must include the origin the desktop ceremony asserts); optional `GOTRUE_PASSKEY_MAX_PASSKEYS_PER_USER` (default 10) and `GOTRUE_WEBAUTHN_CHALLENGE_EXPIRY_DURATION` (default 5 m); macOS-only: AASA file with `webcredentials` on the RP-ID domain + Associated Domains entitlement + signed app. GoTrue source enforces no origin-count cap (a dashboard-side cap may exist — noted as unverified).
 
-**Origin note for the native path**: browsers enforce origin/RP-ID binding; the native Windows/Linux APIs assert the origin the app supplies, and GoTrue verifies it against `RP_ORIGINS` from `clientDataJSON`. The plugin config gains a `passkeys.origin` value (e.g. `https://yourdomain.com`) that built-in ceremonies embed — it must be listed in `RP_ORIGINS`.
+**Origin note for the native path**: browsers enforce origin/RP-ID binding; the native Windows/Linux APIs assert the origin the app supplies, and GoTrue verifies it against `RP_ORIGINS` from `clientDataJSON`. The client config gains a `passkeys.origin` value (e.g. `https://yourdomain.com`) that built-in ceremonies embed — it must be listed in `RP_ORIGINS`.
 
 ## R9. Testing without OS prompts
 

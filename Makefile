@@ -1,18 +1,13 @@
-# tauri-plugin-supabase-auth — repository task runner.
+# corpora-auth — repository task runner.
 #
 #   make                 # list targets
 #   make setup           # install everything
 #   make build test      # build all artifacts, run all suites
 #
-# Target names use the `area:thing` form the team asked for. The example app has
-# its own Makefile; the `example:*` targets here delegate to it rather than
-# duplicating it — run `make -C examples/tauri-app help` for the full list.
-
 SHELL := /bin/bash
 
 REPO_ROOT := $(CURDIR)
 SCRIPTS   := $(REPO_ROOT)/scripts
-EXAMPLE   := $(REPO_ROOT)/examples/tauri-app
 WEB       := $(REPO_ROOT)/examples/web-app
 
 BUN ?= bun
@@ -20,25 +15,12 @@ BUN ?= bun
 # `--frozen-lockfile` in CI (the workflows set it), a plain install locally.
 INSTALL_FLAGS ?=
 
-# Workspace package names.
-# Every script in every workspace package.json has a target below; `make help`
-# is the index. The mapping is:
-#
-#   guest-js  @exegia/plugin-supabase-auth  build test
-#   ui        @exegia/use-auth              build test typecheck
-#   tauri-app tauri-app                    dev build preview tauri test
-#   web-app   web-app                      dev build start
-#
-PKG_BINDINGS := @exegia/plugin-supabase-auth
+PKG_BINDINGS := @exegia/corpora-auth
 PKG_UI       := @exegia/use-auth
-PKG_TAURI    := tauri-app
 PKG_WEB      := web-app
-CRATE        := tauri-plugin-supabase-auth
+CRATE        := corpora-auth
 
-# Extra arguments forwarded by the `tauri` passthrough target: make tauri ARGS="info"
-ARGS ?=
-
-export REPO_ROOT SCRIPTS EXAMPLE WEB BUN PKG_BINDINGS PKG_UI PKG_TAURI PKG_WEB CRATE
+export REPO_ROOT SCRIPTS WEB BUN PKG_BINDINGS PKG_UI PKG_WEB CRATE
 
 .DEFAULT_GOAL := help
 
@@ -47,7 +29,7 @@ export REPO_ROOT SCRIPTS EXAMPLE WEB BUN PKG_BINDINGS PKG_UI PKG_TAURI PKG_WEB C
 .PHONY: help
 help: ## Show this help
 	@echo ""
-	@echo "  tauri-plugin-supabase-auth"
+	@echo "  corpora-auth"
 	@echo ""
 	@awk 'BEGIN {FS = "## "} \
 		/^# -+ [a-z]/ { sub(/^# -+ /, ""); printf "\n  \033[1m%s\033[0m\n", $$0; next } \
@@ -58,58 +40,30 @@ help: ## Show this help
 			printf "    \033[36m%-20s\033[0m %s\n", target, $$2 }' \
 		"$(REPO_ROOT)/Makefile"
 	@echo ""
-	@echo "  Tauri example targets: make -C examples/tauri-app help"
 	@echo ""
 
 # ---------------------------------------------------------------- setup
 
 .PHONY: setup
-setup: install ## Install dependencies and preflight the toolchain
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" doctor
+setup: install doctor ## Install dependencies and preflight the toolchain
 
 .PHONY: install
 install: ## bun install across the workspace (INSTALL_FLAGS=--frozen-lockfile in CI)
 	@cd "$(REPO_ROOT)" && $(BUN) install $(INSTALL_FLAGS)
 
 .PHONY: doctor
-doctor: ## Diagnose the toolchain, Supabase stack and ports
-	@"$(EXAMPLE)/scripts/doctor.sh"
+doctor: ## Check Bun, Node and Rust
+	@$(BUN) --version && node --version && cargo --version
 
 # ---------------------------------------------------------------- run
-
-# Both example apps render @exegia/use-auth, which imports the bindings package.
-# That resolves to guest-js/dist through the workspace link, so the bindings
-# have to exist before either dev server can start — the same ordering
-# `test:ui` relies on.
-#
-# The web example goes one step further: its tsconfig maps @exegia/use-auth to
-# react/dist (see the comment there), and bun honours tsconfig paths, so it needs
-# the built UI kit rather than just the bindings. `build-ui` already depends on
-# `build-bindings`.
 
 dev\:web: dev-web ## Run the web example (Bun dev server, hot reload, port 3000)
 dev-web: build-ui
 	@cd "$(WEB)" && $(BUN) run dev
 
-dev\:tauri: dev-tauri ## Run the Tauri example (Vite + Tauri)
-dev-tauri: build-bindings
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" dev
-
-dev\:mcp: dev-mcp ## Run the Tauri example with window.__TAURI__ exposed, for tauri-mcp
-dev-mcp: build-bindings
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" dev-mcp
-
 start\:web: start-web ## Serve the web example in production mode
 start-web: build-ui
 	@cd "$(WEB)" && $(BUN) run start
-
-preview\:tauri: preview-tauri ## Serve the built Tauri frontend without Tauri
-preview-tauri:
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" preview
-
-.PHONY: tauri
-tauri: ## Run the Tauri CLI in the example app: make tauri ARGS="info"
-	@cd "$(EXAMPLE)" && $(BUN) run tauri $(ARGS)
 
 # ---------------------------------------------------------------- build
 
@@ -118,9 +72,9 @@ tauri: ## Run the Tauri CLI in the example app: make tauri ARGS="info"
 # every dependency below is expressed between the plain names.
 
 .PHONY: build
-build: build-bindings build-ui build-plugin ## Build bindings, hooks and the Rust crate
+build: build-web build-crate ## Build bindings, hooks and the Rust crate
 
-build\:bindings: build-bindings ## Build @exegia/plugin-supabase-auth (tsup, esm+cjs+dts)
+build\:bindings: build-bindings ## Build @exegia/corpora-auth (tsup, esm+cjs+dts)
 build-bindings:
 	@cd "$(REPO_ROOT)" && $(BUN) run --filter '$(PKG_BINDINGS)' build
 
@@ -128,14 +82,9 @@ build\:ui: build-ui ## Build @exegia/use-auth into react/dist (needs the binding
 build-ui: build-bindings
 	@cd "$(REPO_ROOT)" && $(BUN) run --filter '$(PKG_UI)' build
 
-build\:plugin: build-plugin ## Verify the Rust crate packages cleanly for crates.io (cargo publish --dry-run)
-build-plugin:
-	@"$(SCRIPTS)/build-plugin.sh"
-
-build\:example: build-example ## Build the Tauri example's frontend bundle
-build\:tauri: build-example ## Alias for build:example
-build-example: build-ui
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" build
+build\:crate: build-crate ## Verify the Rust crate packages cleanly for crates.io (cargo publish --dry-run)
+build-crate:
+	@"$(SCRIPTS)/build-crate.sh"
 
 build\:web: build-web ## Build the web example's frontend bundle
 build-web: build-ui
@@ -163,12 +112,11 @@ test-submodule: submodule ## Install both packages in a clean consumer and load 
 .PHONY: test
 test: test-rust test-ui ## Run every offline suite (Rust + UI)
 
-test\:rust: test-rust ## cargo test for the plugin crate
-test\:plugin: test-rust ## Alias for test:rust
+test\:rust: test-rust ## cargo test for the auth crate
 test-rust:
 	@cd "$(REPO_ROOT)" && cargo test
 
-test\:bindings: test-bindings ## Run @exegia/plugin-supabase-auth's test script
+test\:bindings: test-bindings ## Run @exegia/corpora-auth's test script
 test-bindings:
 	@cd "$(REPO_ROOT)" && $(BUN) run --filter '$(PKG_BINDINGS)' test
 
@@ -176,7 +124,7 @@ test\:workspaces: test-workspaces ## Run the `test` script in every workspace pa
 test-workspaces: build-bindings
 	@cd "$(REPO_ROOT)" && $(BUN) run --filter '*' test
 
-# The UI suite imports @exegia/plugin-supabase-auth, which resolves through the
+# The UI suite imports @exegia/corpora-auth, which resolves through the
 # workspace link to guest-js/dist — so the bindings have to be built first. This
 # is the same ordering the `check` job in .github/workflows/pr.yml relies on.
 test\:ui: test-ui ## vitest for @exegia/use-auth (builds the bindings first)
@@ -185,11 +133,9 @@ test-ui: build-bindings
 
 test\:e2e: test-e2e ## Full auth lifecycle against the local Supabase stack
 test-e2e:
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" test-e2e
-
-test\:example: test-example ## Run the Tauri example's own test script
-test-example:
-	@cd "$(REPO_ROOT)" && $(BUN) run --filter '$(PKG_TAURI)' test
+	@set -eu; eval "$$(supabase status -o env | sed 's/^/export /')"; \
+	SUPABASE_E2E_URL="$$API_URL" SUPABASE_E2E_KEY="$$ANON_KEY" \
+	cargo test --test e2e_lifecycle -- --ignored --nocapture
 
 # ---------------------------------------------------------------- quality
 
@@ -197,21 +143,19 @@ test-example:
 check: lint typecheck ## Lint and type-check everything
 
 .PHONY: lint
-lint: ## cargo fmt --check + clippy for the plugin and the example
+lint: ## cargo fmt --check + clippy for the Rust library
 	@cd "$(REPO_ROOT)" && cargo fmt --check
 	@cd "$(REPO_ROOT)" && cargo clippy --all-targets -- -D warnings
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" lint
 
 .PHONY: fmt
 fmt: ## Format the Rust sources
 	@cd "$(REPO_ROOT)" && cargo fmt
-	@cd "$(EXAMPLE)/src-tauri" && cargo fmt
 
 .PHONY: typecheck
-typecheck: typecheck-ui typecheck-tauri typecheck-web ## tsc --noEmit across the TypeScript packages
+typecheck: typecheck-ui typecheck-web ## tsc --noEmit across the TypeScript packages
 
 # Same ordering `test-ui` needs, and for the same reason: the hooks import
-# @exegia/plugin-supabase-auth, which resolves through the workspace link to
+# @exegia/corpora-auth, which resolves through the workspace link to
 # guest-js/dist. Without this the whole package type-checks against a module
 # that does not exist — every import becomes TS2307 and everything downstream
 # of it implicit `any`. Only shows up on a cold tree, which is why `make ci`
@@ -219,10 +163,6 @@ typecheck: typecheck-ui typecheck-tauri typecheck-web ## tsc --noEmit across the
 typecheck\:ui: typecheck-ui ## tsc --noEmit for @exegia/use-auth (builds the bindings first)
 typecheck-ui: build-bindings
 	@cd "$(REPO_ROOT)" && $(BUN) run --filter '$(PKG_UI)' typecheck
-
-typecheck\:tauri: typecheck-tauri ## tsc --noEmit for the Tauri example
-typecheck-tauri:
-	@$(MAKE) --no-print-directory -C "$(EXAMPLE)" typecheck
 
 # Resolves @exegia/use-auth through react/dist, so the package has to be built first.
 typecheck\:web: typecheck-web ## tsc --noEmit for the web example
@@ -290,7 +230,7 @@ release\:tag: release-tag ## Tag v<version> and publish the GitHub Release
 release-tag:
 	@"$(SCRIPTS)/release.sh" tag
 
-publish\:crate: publish-crate ## Publish tauri-plugin-supabase-auth to crates.io (skips without a token)
+publish\:crate: publish-crate ## Publish corpora-auth to crates.io (skips without a token)
 publish-crate:
 	@"$(SCRIPTS)/publish.sh" crate
 
@@ -331,14 +271,12 @@ clean-dry:
 	@"$(SCRIPTS)/clean.sh" --dry-run
 
 # Declared last so both spellings of every target are covered in one place.
-.PHONY: dev\:web dev\:tauri dev\:mcp start\:web preview\:tauri
-.PHONY: dev-web dev-tauri dev-mcp start-web preview-tauri
-.PHONY: build\:bindings build\:ui build\:plugin build\:example build\:tauri build\:web build\:docker docker\:shell
-.PHONY: build-bindings build-ui build-plugin build-example build-web build-docker docker-shell
-.PHONY: test\:rust test\:plugin test\:bindings test\:workspaces test\:ui test\:e2e test\:example
-.PHONY: test-rust test-bindings test-workspaces test-ui test-e2e test-example
-.PHONY: typecheck\:ui typecheck\:tauri typecheck\:web
-.PHONY: typecheck-ui typecheck-tauri typecheck-web
+.PHONY: dev\:web start\:web dev-web start-web
+.PHONY: build\:bindings build\:ui build\:crate build\:web build\:docker docker\:shell
+.PHONY: build-bindings build-ui build-crate build-web build-docker docker-shell
+.PHONY: test\:rust test\:bindings test\:workspaces test\:ui test\:e2e
+.PHONY: test-rust test-bindings test-workspaces test-ui test-e2e
+.PHONY: typecheck\:ui typecheck\:web typecheck-ui typecheck-web
 .PHONY: pr\:guard version\:current version\:next version\:set version\:check
 .PHONY: pr-guard version-current version-next version-set version-check
 .PHONY: release\:notes release\:pr release\:branch release\:delete release\:tag

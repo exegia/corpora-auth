@@ -1,4 +1,4 @@
-import { Session, User } from "@exegia/plugin-supabase-auth";
+import { Session, User } from "@exegia/corpora-auth";
 
 
  type SessionStatus = "loading" | "signedIn" | "signedOut";

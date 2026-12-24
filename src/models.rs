@@ -1,7 +1,7 @@
-//! Serde models crossing the plugin boundary (commands, events, Rust API).
+//! Serde models crossing the client boundary (events and Rust API).
 //!
 //! Wire format is camelCase JSON. `Session` is the full session available to
-//! Rust callers; `SanitizedSession` is what crosses into the webview and never
+//! Rust callers; `SanitizedSession` is what crosses to listeners and never
 //! carries the refresh token.
 
 use chrono::{DateTime, Utc};
@@ -110,7 +110,7 @@ fn supabase_user_roundtrip(u: &User) -> supabase::auth::User {
     }
 }
 
-/// Session shape sent to the webview: no refresh token.
+/// Session shape sent to listeners: no refresh token.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SanitizedSession {
@@ -210,7 +210,7 @@ pub struct PasskeySignInResult {
     pub session: Option<SanitizedSession>,
 }
 
-/// Payload of the `supabase-auth://auth-state-changed` event.
+/// Payload passed to auth state listeners.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AuthChangePayload {

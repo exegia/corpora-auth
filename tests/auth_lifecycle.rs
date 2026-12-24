@@ -3,9 +3,9 @@
 mod common;
 
 use common::*;
+use corpora_auth::error::ErrorKind;
+use corpora_auth::models::SignUpStatus;
 use serde_json::json;
-use tauri_plugin_supabase_auth::error::ErrorKind;
-use tauri_plugin_supabase_auth::models::SignUpStatus;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
 
@@ -98,7 +98,7 @@ async fn sign_in_success_exposes_identity_and_emits() {
     assert_eq!(user.id, "11111111-2222-3333-4444-555555555555");
     assert_eq!(event_log(&h), vec![("SIGNED_IN".to_string(), true)]);
 
-    // The webview-facing shape must never contain the refresh token.
+    // The event shape must never contain the refresh token.
     let sanitized = serde_json::to_value(h.core.sanitized_session().await.unwrap()).unwrap();
     assert!(sanitized.get("refreshToken").is_none());
     assert!(!sanitized.to_string().contains("rt1"));

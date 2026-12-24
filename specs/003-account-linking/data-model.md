@@ -2,13 +2,13 @@
 
 **Branch**: `003-account-linking` | **Date**: 2026-07-21
 
-No persisted state in the plugin — identities live server-side and are fetched on demand. Rust models in `src/models.rs`; TS mirrors in `guest-js/types.ts`. Wire format camelCase.
+No persisted state in the client — identities live server-side and are fetched on demand. Rust models in `src/models.rs`; TS mirrors in `guest-js/types.ts`. Wire format camelCase.
 
 ## Identity
 
-Mapped from the GoTrue identity object on `user.identities` (research R1). Field naming note: GoTrue's `id` is the *provider subject*; the row key is `identity_id` — the plugin keeps both, clearly named.
+Mapped from the GoTrue identity object on `user.identities` (research R1). Field naming note: GoTrue's `id` is the *provider subject*; the row key is `identity_id` — the client keeps both, clearly named.
 
-| Plugin field | GoTrue source | Type | Notes |
+| Client field | GoTrue source | Type | Notes |
 |---|---|---|---|
 | `identityId` | `identity_id` | UUID string | Row key — the value used to unlink |
 | `providerSubject` | `id` | string | Provider-specific subject (for `email` identities equals the user id) |
