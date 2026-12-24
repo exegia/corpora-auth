@@ -7,7 +7,7 @@ import {
   type SignUpResult,
   type UpdateUserOptions,
   type User,
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 
 /** Discriminated result: never throws — errors come back as `{ ok: false }`. */
 type AuthResult<T = void> =
@@ -34,7 +34,7 @@ type AuthResult<T = void> =
       provider: Provider;
       scopes?: string[];
       /** Web-only post-callback landing page; must be in the project's
-       * Redirect URLs allow-list. Ignored on Tauri (loopback redirect). */
+       * Redirect URLs allow-list. */
       redirectTo?: string;
     }): Promise<AuthResult<Session>>;
     cancelOAuthFlow(): Promise<AuthResult<void>>;

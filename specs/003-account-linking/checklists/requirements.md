@@ -32,8 +32,7 @@
 ## Notes
 
 - All items pass. Informed defaults recorded in Assumptions instead of clarification
-  markers — notably: identity operations are opt-in permissions (matching the
-  plugin's established posture); "last sign-in method" counts a set password;
+  client's established posture); "last sign-in method" counts a set password;
   provider list is developer-declared; email/phone changes stay with the existing
   update-user capability (scope boundary).
 - Project-side prerequisite (manual identity management enabled on the backend)

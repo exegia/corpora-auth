@@ -6,8 +6,6 @@
 
 **Status**: Draft
 
-**Input**: User description: "Passkey (WebAuthn) authentication for the Supabase auth plugin. Add first-factor passkey sign-in and passkey management against Supabase Auth's beta passkey API. Ceremony must run natively (the embedded webview blocks credential APIs on macOS): phase 1 delivers the backend integration, commands, bindings, and a pluggable ceremony interface; phase 2 delivers native ceremonies on macOS and Windows. Linux stays on password/OTP fallback. Discoverable credentials so sign-in needs no email upfront. UI kit gets a passkey sign-in block and a passkey management block."
-
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Register a passkey on a signed-in account (Priority: P1)
@@ -63,15 +61,15 @@ A signed-in user reviews the passkeys on their account, renames one so it's reco
 
 ### User Story 4 - Consuming app supplies its own ceremony (Priority: P2)
 
-An app developer integrating the plugin on a platform (or app shape) the built-in ceremonies don't cover provides their own credential-ceremony implementation, while the plugin still handles all server communication, session handling, and state events.
+An app developer integrating the client on a platform (or app shape) the built-in ceremonies don't cover provides their own credential-ceremony implementation, while the client still handles all server communication, session handling, and state events.
 
-**Why this priority**: The platform landscape for native credential prompts is uneven and changing. A pluggable ceremony keeps the plugin usable everywhere and de-risks the built-in implementations; it is the delivery mechanism for Phase 1 (before built-in ceremonies exist).
+**Why this priority**: The platform landscape for native credential prompts is uneven and changing. A pluggable ceremony keeps the client usable everywhere and de-risks the built-in implementations; it is the delivery mechanism for Phase 1 (before built-in ceremonies exist).
 
-**Independent Test**: Wire a stub ceremony (e.g., a software authenticator in tests) into the plugin, run registration and sign-in end-to-end against a test server, and verify sessions and events behave identically to built-in ceremonies.
+**Independent Test**: Wire a stub ceremony (e.g., a software authenticator in tests) into the client, run registration and sign-in end-to-end against a test server, and verify sessions and events behave identically to built-in ceremonies.
 
 **Acceptance Scenarios**:
 
-1. **Given** a developer-supplied ceremony implementation, **When** registration or sign-in runs, **Then** the plugin performs all server communication and session handling itself, delegating only the credential prompt to the supplied implementation.
+1. **Given** a developer-supplied ceremony implementation, **When** registration or sign-in runs, **Then** the client performs all server communication and session handling itself, delegating only the credential prompt to the supplied implementation.
 2. **Given** a platform with a built-in ceremony available, **When** the developer supplies their own, **Then** the supplied one takes precedence.
 3. **Given** a platform with no built-in ceremony and none supplied, **When** passkey operations are attempted, **Then** they fail fast with a clear "not supported on this platform" outcome that apps can use to hide passkey UI.
 
@@ -85,33 +83,33 @@ An app developer integrating the plugin on a platform (or app shape) the built-i
 - Network failure between the challenge-request and verify steps: the attempt cleans up gracefully and is retryable.
 - Passkey deleted server-side (e.g., by an admin or from another device) while it still exists in the OS: sign-in with it fails verification; the message should suggest removing the stale local passkey.
 - Sign-in prompt on Linux (no built-in ceremony in scope): passkey entry points must be discoverable as unavailable *before* the user taps them, so apps can hide or disable them.
-- Multiple accounts with passkeys on one device: the OS account picker handles selection; the plugin must sign in whichever account the user picked, not assume one.
+- Multiple accounts with passkeys on one device: the OS account picker handles selection; the client must sign in whichever account the user picked, not assume one.
 - Renaming to an empty or over-long name: rejected with a field-level validation message before any server call.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The plugin MUST let a signed-in (non-anonymous) user register a new passkey on their account, completing the full challenge/prompt/verify round-trip.
-- **FR-002**: The plugin MUST let a signed-out user sign in with a passkey without entering an email or username first (discoverable credentials); a successful sign-in yields a session handled identically to other sign-in methods (persistence, refresh scheduling, sanitized exposure to the UI layer).
+- **FR-001**: The client MUST let a signed-in (non-anonymous) user register a new passkey on their account, completing the full challenge/prompt/verify round-trip.
+- **FR-002**: The client MUST let a signed-out user sign in with a passkey without entering an email or username first (discoverable credentials); a successful sign-in yields a session handled identically to other sign-in methods (persistence, refresh scheduling, sanitized exposure to the UI layer).
 - **FR-003**: A successful passkey sign-in MUST emit the same signed-in state change event as other methods, so existing app listeners work unchanged.
-- **FR-004**: The plugin MUST let a signed-in user list their registered passkeys, including name, creation time, and last-used time where the server provides them.
-- **FR-005**: The plugin MUST let a signed-in user rename and delete a registered passkey, and MUST notify the app that the passkey list changed (mirroring the identities-changed pattern from account linking).
-- **FR-006**: The credential prompt (ceremony) MUST be pluggable: the plugin defines a ceremony interface, apps can supply an implementation, and a supplied implementation takes precedence over any built-in one.
-- **FR-007**: The plugin MUST ship built-in ceremonies for macOS and Windows (Phase 2); Linux ships without a built-in ceremony and reports passkeys as unavailable there unless the app supplies one.
-- **FR-008**: The plugin MUST expose a capability check ("are passkeys usable here?") that reflects platform support plus any supplied ceremony, so apps can show or hide passkey UI up front.
+- **FR-004**: The client MUST let a signed-in user list their registered passkeys, including name, creation time, and last-used time where the server provides them.
+- **FR-005**: The client MUST let a signed-in user rename and delete a registered passkey, and MUST notify the app that the passkey list changed (mirroring the identities-changed pattern from account linking).
+- **FR-006**: The credential prompt (ceremony) MUST be pluggable: the client defines a ceremony interface, apps can supply an implementation, and a supplied implementation takes precedence over any built-in one.
+- **FR-007**: The client MUST ship built-in ceremonies for macOS and Windows (Phase 2); Linux ships without a built-in ceremony and reports passkeys as unavailable there unless the app supplies one.
+- **FR-008**: The client MUST expose a capability check ("are passkeys usable here?") that reflects platform support plus any supplied ceremony, so apps can show or hide passkey UI up front.
 - **FR-009**: User cancellation of the OS prompt MUST surface as a distinct, non-error outcome, separate from verification failures and configuration errors.
 - **FR-010**: When the project has passkeys disabled, operations MUST fail with a distinct configuration error carrying actionable guidance on enabling it.
-- **FR-011**: Challenge expiry, verification failure, rate limiting, and network failure MUST map onto the plugin's existing error taxonomy with distinct, user-presentable kinds.
+- **FR-011**: Challenge expiry, verification failure, rate limiting, and network failure MUST map onto the client's existing error taxonomy with distinct, user-presentable kinds.
 - **FR-012**: The UI kit MUST provide a passkey sign-in block (or an extension of the existing sign-in block) that renders only when passkeys are usable, and handles cancelled/failed/unsupported outcomes with appropriate messaging.
 - **FR-013**: The UI kit MUST provide a passkey management block: list with names and dates, rename with inline validation, delete with confirmation (including a warning when deleting the last passkey).
-- **FR-014**: All passkey operations MUST respect the plugin's existing timeout and rate-limit handling, with the ceremony's user-interaction time excluded from network timeouts (a user reading an OS prompt is not a network stall).
+- **FR-014**: All passkey operations MUST respect the client's existing timeout and rate-limit handling, with the ceremony's user-interaction time excluded from network timeouts (a user reading an OS prompt is not a network stall).
 - **FR-015**: Documentation MUST cover the project-level prerequisites the app owner must complete before any user can enroll: enabling passkeys on the project, choosing the relying-party identifier (with the warning that changing it later invalidates all existing passkeys), registering allowed origins, and the macOS domain-association requirement.
 
 ### Key Entities
 
 - **Passkey**: A credential registered on a user's account — identifier, user-assigned name, creation time, last-used time. Belongs to exactly one user; a user may hold many.
-- **Ceremony request/response**: The challenge material handed to the platform authenticator and the signed result returned from it. Opaque to the app; produced and consumed by the plugin and ceremony implementation.
+- **Ceremony request/response**: The challenge material handed to the platform authenticator and the signed result returned from it. Opaque to the app; produced and consumed by the client and ceremony implementation.
 - **Ceremony provider**: The component that performs the OS credential prompt — built-in (macOS, Windows) or app-supplied. Declares its availability, which feeds the capability check.
 - **Passkey capability**: Derived, queryable state ("usable / unusable and why") combining platform support, ceremony availability, and project configuration knowledge where available.
 
@@ -123,14 +121,14 @@ An app developer integrating the plugin on a platform (or app shape) the built-i
 - **SC-002**: A signed-in user completes passkey registration in under 30 seconds from tapping "Add a passkey".
 - **SC-003**: 100% of ceremony cancellations (registration and sign-in) leave the app in its prior state with no error alert.
 - **SC-004**: On a platform without passkey support and no supplied ceremony, 100% of capability checks report "unavailable" before any passkey UI is shown — users never tap a passkey button that then fails as unsupported.
-- **SC-005**: An app developer can wire the sign-in and management blocks into an existing app using this plugin in under 30 minutes, with project prerequisites documented in a single checklist.
+- **SC-005**: An app developer can wire the sign-in and management blocks into an existing app using this client in under 30 minutes, with project prerequisites documented in a single checklist.
 - **SC-006**: Passkey sessions are indistinguishable from password sessions in lifecycle tests: restore on restart, background refresh, and sign-out all pass the existing session test suite unchanged.
 
 ## Assumptions
 
-- The auth server is a Supabase project (or self-hosted equivalent) recent enough to include the beta passkey capability, with passkeys explicitly enabled by the project owner; the plugin treats "not enabled" as a configuration error, not something it can fix.
-- The passkey server API is beta and may change; the plugin pins against currently observed server behavior and treats breaking server changes as maintenance, not in-scope resilience work.
-- The relying-party identifier and allowed origins are configured by the app owner on the project before rollout; the plugin documents but does not manage this. The macOS built-in ceremony additionally requires the app owner to control the relying-party domain (domain-association file + signed app).
+- The auth server is a Supabase project (or self-hosted equivalent) recent enough to include the beta passkey capability, with passkeys explicitly enabled by the project owner; the client treats "not enabled" as a configuration error, not something it can fix.
+- The passkey server API is beta and may change; the client pins against currently observed server behavior and treats breaking server changes as maintenance, not in-scope resilience work.
+- The relying-party identifier and allowed origins are configured by the app owner on the project before rollout; the client documents but does not manage this. The macOS built-in ceremony additionally requires the app owner to control the relying-party domain (domain-association file + signed app).
 - Discoverable-credential sign-in is the only first-factor flow in scope; email-first (non-discoverable) passkey sign-in is out of scope for v1.
 - Passkeys as a second factor (MFA) are out of scope; this feature covers first-factor sign-in and management only.
 - Linux ships without a built-in ceremony in this feature; password/OTP remains the Linux path unless the consuming app supplies a ceremony.

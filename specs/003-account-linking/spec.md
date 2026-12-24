@@ -12,9 +12,9 @@
 
 Today an end user who registered with email and password cannot attach a third-party identity to that account — and a user who signed in with a provider cannot see or manage which identities their account carries. In practice this splinters users across duplicate accounts and generates "I signed in with Google but my data is gone" support cases.
 
-This feature adds **identity management to the authentication plugin and UI kit**: a signed-in user can connect additional sign-in identities (Google, GitHub, and any other provider their project enables) to the account they already have, see every connected identity, and disconnect ones they no longer want — with the guarantee that they can never lock themselves out by removing their last way in. A ready-made settings block gives developers the management screen without building it.
+This feature adds **identity management to the authentication client and UI kit**: a signed-in user can connect additional sign-in identities (Google, GitHub, and any other provider their project enables) to the account they already have, see every connected identity, and disconnect ones they no longer want — with the guarantee that they can never lock themselves out by removing their last way in. A ready-made settings block gives developers the management screen without building it.
 
-The audience is application developers integrating the plugin/kit; the beneficiaries are end users, who get one account reachable through any of their sign-in methods.
+The audience is application developers integrating the client/kit; the beneficiaries are end users, who get one account reachable through any of their sign-in methods.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -99,18 +99,18 @@ An application developer adds a ready-made "Linked accounts" block to their sett
 
 ### Functional Requirements
 
-- **FR-001**: The plugin MUST allow a signed-in user to connect an additional third-party identity to their current account via the system-browser round-trip, without interrupting their session.
-- **FR-002**: The plugin MUST expose the list of identities connected to the current account (provider, identifying detail where available) to both backend and frontend code.
-- **FR-003**: The plugin MUST allow disconnecting a connected identity from the current account.
-- **FR-004**: The plugin MUST refuse to disconnect the last remaining sign-in method for the account and report the refusal as a distinguishable category with guidance.
+- **FR-001**: The client MUST allow a signed-in user to connect an additional third-party identity to their current account via the system-browser round-trip, without interrupting their session.
+- **FR-002**: The client MUST expose the list of identities connected to the current account (provider, identifying detail where available) to both backend and frontend code.
+- **FR-003**: The client MUST allow disconnecting a connected identity from the current account.
+- **FR-004**: The client MUST refuse to disconnect the last remaining sign-in method for the account and report the refusal as a distinguishable category with guidance.
 - **FR-005**: A connect attempt for an identity already attached to another account MUST fail with a distinguishable category and leave the current account unchanged.
 - **FR-006**: An abandoned, cancelled, or failed connect round-trip MUST leave the account and session unchanged and permit an immediate fresh attempt.
-- **FR-007**: Identity-management operations MUST be governed by the plugin's permission model as explicit opt-ins outside the safe default set.
-- **FR-008**: The plugin MUST emit a state-change notification when identities change (connected/disconnected) so frontends update without polling.
+- **FR-007**: Identity operations require an authorized session and server support.
+- **FR-008**: The client MUST emit a state-change notification when identities change (connected/disconnected) so frontends update without polling.
 - **FR-009**: The UI kit MUST provide a linked-accounts block that lists identities, offers connect actions for developer-named providers, shows in-flight progress with cancel, and disables forbidden disconnects with an accessible explanation.
 - **FR-010**: The block MUST present all failures in user-friendly, categorized language with retry where meaningful, and MUST be fully keyboard- and assistive-technology-operable.
 - **FR-011**: The example application MUST demonstrate connect, view, and safe-disconnect end to end.
-- **FR-012**: Documentation MUST cover the operations, the block, the required permissions, and the project-side prerequisite (manual identity management enabled), sufficient for integration without reading internals.
+- **FR-012**: Documentation MUST cover the operations, the block, and the project-side prerequisite (manual identity management enabled), sufficient for integration without reading internals.
 
 ### Key Entities
 
@@ -132,8 +132,6 @@ An application developer adds a ready-made "Linked accounts" block to their sett
 ## Assumptions
 
 - The underlying backend supports manual identity linking/unlinking for client applications; the project owner must enable it (documented prerequisite). Where disabled, operations fail with the configuration-category message (edge case above).
-- Connecting uses the same security-recommended system-browser round-trip pattern as existing third-party sign-in (external browser + return to the app); embedded webviews remain out of scope.
 - "Last sign-in method" is decided by the backend purely on the number of connected identities (email/password registration itself counts as one identity; a password set *later* by a provider-first user does not add one). The backend is the final authority; the kit additionally prevents the attempt up front and its guidance reflects this rule.
-- Identity-management operations join `reset-password` and `update-user` as opt-in permissions, consistent with the plugin's established safe-default posture (FR-007).
-- The set of connectable providers shown in the block is developer-declared (as with existing social sign-in buttons); the plugin does not discover provider availability from the backend.
+- The set of connectable providers shown in the block is developer-declared (as with existing social sign-in buttons); the client does not discover provider availability from the backend.
 - v1 scope is third-party (OAuth-style) identities; linking additional email addresses or phone numbers is handled by the existing update-user capability and is out of scope here.

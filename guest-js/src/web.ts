@@ -1,15 +1,4 @@
-/**
- * Browser bindings — the same surface as `./tauri`, backed by
- * `@supabase/auth-js` (GoTrueClient) instead of the Tauri IPC bridge.
- *
- * Call {@link configureWeb} once at startup; every other binding rejects with
- * a `configuration` error until you do. Wire shapes are mapped to the plugin's
- * own camelCase, sanitized types (`Session` never carries a refresh token) so
- * a component written against the Tauri bindings works unchanged here.
- *
- * This module deliberately imports nothing from `@tauri-apps/api`.
- */
-
+/** Configure the browser client once before calling any auth operation. */
 import {
   GoTrueClient,
   isAuthError as isSupabaseAuthError,
@@ -49,13 +38,9 @@ import type {
   OtpType,
 } from "@/types";
 
-/** Type guard for structured plugin errors carried by rejected promises. */
+/** Type guard for structured authentication errors carried by rejected promises. */
 export { isAuthError };
 
-/**
- * Mirrors `@tauri-apps/api/event`'s `UnlistenFn` so `onAuthStateChange` has an
- * identical return type on both platforms — without importing Tauri here.
- */
 export type UnlistenFn = () => void;
 
 // -- configuration ------------------------------------------------------------
@@ -115,7 +100,7 @@ function requireClient(): GoTrueClient {
 /**
  * Every binding funnels through here: resolves the client (rejecting when
  * unconfigured) and normalizes anything thrown — auth-js errors, WebAuthn
- * ceremony errors, transport failures — into a plugin {@link AuthError}, so
+ * ceremony errors, transport failures — into an {@link AuthError}, so
  * `isAuthError` holds for every rejection. Handles clients created with
  * `throwOnError: true`, which throw instead of returning `{ error }`.
  */
@@ -323,9 +308,7 @@ function toAuthError(e: unknown): AuthError {
 const EPOCH = new Date(0).toISOString();
 
 /**
- * Normalizes a timestamp to RFC 3339 with a `Z` offset — the shape chrono's
- * serde impl produces on the Tauri side (`src/models.rs` serializes every
- * `DateTime<Utc>`), so hooks can parse either platform's payload identically.
+ * Normalize timestamps to RFC 3339 UTC, matching the Rust session format.
  * Unparseable input is passed through rather than turned into "Invalid Date".
  */
 function toIso(value: string | null | undefined): string | null {
@@ -389,7 +372,7 @@ function toPasskey(p: PasskeyListItem | PasskeyMetadata): Passkey {
   };
 }
 
-function toPluginEvent(event: SupabaseAuthChangeEvent): AuthChangeEvent | null {
+function toAuthEvent(event: SupabaseAuthChangeEvent): AuthChangeEvent | null {
   switch (event) {
     case "SIGNED_IN":
       return "SIGNED_IN";
@@ -399,7 +382,7 @@ function toPluginEvent(event: SupabaseAuthChangeEvent): AuthChangeEvent | null {
       return "TOKEN_REFRESHED";
     case "PASSWORD_RECOVERY":
       return "PASSWORD_RECOVERY";
-    // INITIAL_SESSION, USER_UPDATED and the MFA events have no plugin
+    // INITIAL_SESSION, USER_UPDATED and the MFA events have no corresponding
     // equivalent; IDENTITIES_CHANGED / PASSKEYS_CHANGED have no GoTrue
     // equivalent. Both directions are silently skipped.
     default:
@@ -507,9 +490,7 @@ export function verifyOtp(opts: {
 }
 
 /**
- * Starts the OAuth redirect. Unlike the Tauri binding (which drives a system
- * browser and always resolves in-process), the browser normally NAVIGATES AWAY
- * here — the returned promise then never settles, and the session arrives on
+ * A browser redirect navigates away. The session arrives on
  * the callback page via `onAuthStateChange` / `getSession`. It only resolves
  * in-page when the round-trip stays in this document (popup, or a callback
  * route rendered by the same SPA instance), in which case it yields the new
@@ -518,8 +499,7 @@ export function verifyOtp(opts: {
  * `redirectTo` picks the page GoTrue returns the browser to after the provider
  * round-trip. Omitted, that is the project's **Site URL**; provided, it must
  * appear in the project's **Redirect URLs** allow-list or GoTrue falls back to
- * the Site URL. On Tauri the option is ignored — the plugin owns the redirect
- * via its loopback listener.
+ * the Site URL.
  */
 export function signInWithOAuth(opts: {
   provider: Provider;
@@ -547,10 +527,7 @@ export function signInWithOAuth(opts: {
 }
 
 /**
- * No-op on the web. The Tauri implementation tears down the loopback listener
- * and system-browser wait; a browser redirect is a plain page navigation with
- * nothing to cancel, and an in-page popup is closed by the user. Kept so
- * callers can share cleanup code across platforms.
+ * Browser redirects use page navigation. There is no pending request to cancel.
  */
 export function cancelOAuthFlow(): Promise<void> {
   return run<void>(async () => {});
@@ -636,7 +613,7 @@ export function getIdentities(): Promise<Identity[]> {
  *
  * `redirectTo` behaves as in {@link signInWithOAuth}: the post-callback landing
  * page, defaulting to the project's Site URL, and only honoured when listed in
- * the project's Redirect URLs allow-list. Ignored on Tauri.
+ * the project's Redirect URLs allow-list.
  */
 export function linkIdentity(opts: {
   provider: Provider;
@@ -790,7 +767,7 @@ export function deletePasskey(opts: { passkeyId: string }): Promise<void> {
 }
 
 // Two-step surface: run your own WebAuthn ceremony (e.g. to reuse an existing
-// credential-management helper) while the plugin handles the server side.
+// credential-management helper) while the client handles the server side.
 
 export function passkeyRegistrationOptions(): Promise<PasskeyChallenge> {
   return run(async (c) => {
@@ -851,16 +828,15 @@ export function passkeyAuthenticationVerify(opts: {
  * Subscribes to auth state changes. Resolves to an unlisten function.
  *
  * Only the events GoTrue itself emits can appear here: SIGNED_IN, SIGNED_OUT,
- * TOKEN_REFRESHED and PASSWORD_RECOVERY. IDENTITIES_CHANGED / PASSKEYS_CHANGED
- * are Tauri-only (the plugin raises them after its own mutations) — on the web,
- * refetch with `getIdentities` / `listPasskeys` after those calls resolve.
+ * TOKEN_REFRESHED and PASSWORD_RECOVERY. Refetch identities and passkeys
+ * after mutations.
  */
 export function onAuthStateChange(
   cb: (payload: AuthChangePayload) => void,
 ): Promise<UnlistenFn> {
   return run<UnlistenFn>(async (c) => {
     const { data } = c.onAuthStateChange((event, session) => {
-      const mapped = toPluginEvent(event);
+      const mapped = toAuthEvent(event);
       if (!mapped) return;
       cb({ event: mapped, session: session ? toSession(session) : null });
     });

@@ -6,12 +6,12 @@ description: "Every rejection is a structured AuthError with an exhaustive, swit
 No binding ever rejects with a bare string. Narrow the rejection with `isAuthError()` and switch on `kind`.
 
 ```ts
-import { signInWithPassword, isAuthError } from "@exegia/plugin-supabase-auth";
+import { signInWithPassword, isAuthError } from "@exegia/corpora-auth";
 
 try {
   await signInWithPassword({ email, password });
 } catch (e) {
-  if (!isAuthError(e)) throw e; // not from the plugin — rethrow
+  if (!isAuthError(e)) throw e;
 
   switch (e.kind) {
     case "invalidCredentials":
@@ -32,9 +32,7 @@ interface AuthError {
 }
 ```
 
-<Note>
 `message` is written for developers. For user-facing copy, use `@exegia/use-auth` — every block renders resolved messages and accepts per-kind overrides through `errorMessages`.
-</Note>
 
 ## Kinds
 
@@ -75,19 +73,10 @@ interface AuthError {
 
 | Kind | Raised when | Typical response |
 | --- | --- | --- |
-| `configuration` | Bad plugin config, or the provider is not enabled in Supabase | Developer error — fix the setup |
-| `permissionDenied` | The command is not granted in `capabilities/` | Developer error — [grant the permission](/plugin/permissions) |
+| `configuration` | Bad client configuration, or the provider is not enabled in Supabase | Developer error — fix the setup |
+| `permissionDenied` | Supabase rejected the action | Check session authorization and project settings |
 | `unknown` | Anything unmapped | Generic retry |
 
-## Timeouts
+## Cancellation
 
-Every operation resolves or rejects within a 15 second network budget. A stalled request surfaces as `network` rather than a promise that never settles, so a spinner always has an exit.
-
-The one exception is the OS credential prompt during a passkey ceremony: no network timeout spans it, because the user decides how long it takes. The server's challenge TTL is the effective ceiling there.
-
-## Cancellation is not an error
-
-Two flows report user cancellation as a status rather than a rejection:
-
-- `signInWithPasskey()` and `registerPasskey()` resolve with `{ status: "cancelled" }` when the OS prompt is dismissed.
-- `cancelOAuthFlow()` aborts a browser round-trip; the pending `signInWithOAuth()` call rejects with `oauthFlowInterrupted`, which is a return to idle rather than a failure — treat it as such in your UI.
+A dismissed passkey prompt can return `{ status: "cancelled" }`. Return to the sign-in screen and let the user retry.

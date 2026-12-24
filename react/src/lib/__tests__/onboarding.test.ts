@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { User } from "@exegia/plugin-supabase-auth";
+import type { User } from "@exegia/corpora-auth";
 import {
   DEFAULT_STEPS,
   ONBOARDING_METADATA_KEY,

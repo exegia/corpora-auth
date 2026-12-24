@@ -1,7 +1,7 @@
 //! Background session refresh (FR-006, research R3).
 //!
 //! The supabase crate's own background refresh is an unimplemented stub, so
-//! the plugin owns this: a single task that sleeps until
+//! the client owns this: a single task that sleeps until
 //! `expires_at - refreshBufferSecs`, refreshes, and re-arms. Every state
 //! transition pings `refresh_notify`, so the task always re-evaluates against
 //! the current state — it can never act on a session that was signed out.
@@ -13,13 +13,15 @@ use crate::state::AuthCore;
 
 const NETWORK_RETRY: std::time::Duration = std::time::Duration::from_secs(30);
 
-pub fn spawn(core: Arc<AuthCore>) {
+pub fn spawn(core: Arc<AuthCore>) -> Option<tokio::task::JoinHandle<()>> {
     if !core.config.auto_refresh {
         tracing::debug!("autoRefresh disabled; background refresh task not started");
-        return;
+        return None;
     }
-    tauri::async_runtime::spawn(async move {
+    Some(tokio::spawn(async move {
         loop {
+            // Register before reading the session so a concurrent sign-in cannot be missed.
+            let changed = core.refresh_notify.notified();
             let deadline = core.session().await.map(|s| {
                 s.expires_at - chrono::Duration::seconds(core.config.refresh_buffer_secs as i64)
             });
@@ -27,7 +29,7 @@ pub fn spawn(core: Arc<AuthCore>) {
             match deadline {
                 None => {
                     // Nothing to refresh; wait for a transition.
-                    core.refresh_notify.notified().await;
+                    changed.await;
                 }
                 Some(deadline) => {
                     let wait = (deadline - chrono::Utc::now())
@@ -50,12 +52,12 @@ pub fn spawn(core: Arc<AuthCore>) {
                                 }
                             }
                         }
-                        _ = core.refresh_notify.notified() => {
+                        _ = changed => {
                             // State changed; loop and re-evaluate.
                         }
                     }
                 }
             }
         }
-    });
+    }))
 }

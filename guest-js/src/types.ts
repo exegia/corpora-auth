@@ -1,4 +1,4 @@
-/** User identity returned by the plugin. Mirrors contracts/plugin-api.md. */
+/** Authenticated user identity. */
 export interface User {
   id: string;
   email: string | null;

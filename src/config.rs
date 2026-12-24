@@ -1,4 +1,4 @@
-//! Plugin configuration (`plugins.supabase-auth` in tauri.conf.json).
+//! Configuration supplied by the host application.
 //!
 //! Deserialization is lenient (all fields optional / defaulted) so that
 //! `validate()` can produce actionable, field-naming diagnostics instead of a
@@ -10,7 +10,7 @@ use crate::error::{Error, Result};
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PluginConfig {
+pub struct AuthConfig {
     pub url: Option<String>,
     pub publishable_key: Option<String>,
     #[serde(default)]
@@ -25,7 +25,7 @@ pub struct PluginConfig {
     pub passkeys: PasskeyConfig,
 }
 
-impl Default for PluginConfig {
+impl Default for AuthConfig {
     fn default() -> Self {
         Self {
             url: None,
@@ -103,12 +103,11 @@ pub struct ValidatedConfig {
     pub passkey_origin: Option<String>,
 }
 
-impl PluginConfig {
+impl AuthConfig {
     pub fn validate(self) -> Result<ValidatedConfig> {
         let url = self.url.filter(|u| !u.trim().is_empty()).ok_or_else(|| {
             Error::configuration(
-                "supabase-auth: missing required config 'url' — set plugins.supabase-auth.url \
-                 in tauri.conf.json to your Supabase project URL (https://<project>.supabase.co)",
+                "supabase-auth: missing required config 'url' — set the Supabase project URL (https://<project>.supabase.co)",
             )
         })?;
         let parsed = url::Url::parse(&url).map_err(|e| {
@@ -137,7 +136,7 @@ impl PluginConfig {
             .ok_or_else(|| {
                 Error::configuration(
                     "supabase-auth: missing required config 'publishableKey' — set \
-                 plugins.supabase-auth.publishableKey to your project's publishable (anon) key. \
+                 publishableKey to your project's publishable (anon) key. \
                  Never use the service-role key here.",
                 )
             })?;
@@ -197,8 +196,8 @@ impl PluginConfig {
 mod tests {
     use super::*;
 
-    fn base() -> PluginConfig {
-        PluginConfig {
+    fn base() -> AuthConfig {
+        AuthConfig {
             url: Some("https://proj.supabase.co".into()),
             publishable_key: Some("anon-key".into()),
             ..Default::default()

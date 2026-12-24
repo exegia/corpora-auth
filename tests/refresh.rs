@@ -6,11 +6,11 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
+use corpora_auth::engine::AuthEngine;
+use corpora_auth::error::ErrorKind;
+use corpora_auth::persistence::MemoryStore;
+use corpora_auth::state::AuthCore;
 use serde_json::json;
-use tauri_plugin_supabase_auth::engine::AuthEngine;
-use tauri_plugin_supabase_auth::error::ErrorKind;
-use tauri_plugin_supabase_auth::persistence::MemoryStore;
-use tauri_plugin_supabase_auth::state::AuthCore;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
 
@@ -158,7 +158,7 @@ async fn background_task_refreshes_before_expiry() {
         .mount(&server)
         .await;
 
-    tauri_plugin_supabase_auth::refresh::spawn(core.clone());
+    let _refresh = corpora_auth::refresh::spawn(core.clone()).unwrap();
     core.sign_in_with_password("user@example.com", "pw")
         .await
         .unwrap();

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@exegia/plugin-supabase-auth", () => import("@/test/mocks"));
+vi.mock("@exegia/corpora-auth", () => import("@/test/mocks"));
 
 import { usePasskeys } from "@/hooks/use-passkeys";
 import * as bindings from "@/test/mocks";

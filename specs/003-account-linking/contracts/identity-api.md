@@ -1,10 +1,10 @@
-# Contract: Identity Management API (plugin + kit)
+# Contract: Identity Management API (client + kit)
 
 **Feature**: 003-account-linking | **Date**: 2026-07-21
 
-Extends the feature-001 plugin contract. Types in [data-model.md](../data-model.md). All commands reject with `AuthError`; all require a signed-in session (else `sessionExpired`).
+Extends the feature-001 client contract. Types in [data-model.md](../data-model.md). All commands reject with `AuthError`; all require a signed-in session (else `sessionExpired`).
 
-## Plugin commands (new)
+## Client commands (new)
 
 | Command | Args | Returns | Notes |
 |---|---|---|---|
@@ -12,26 +12,12 @@ Extends the feature-001 plugin contract. Types in [data-model.md](../data-model.
 | `link_identity` | `{ provider: string, scopes?: string[] }` | `Identity[]` (post-link list; resolves when the round-trip completes) | Authenticated authorize → system browser → loopback → PKCE exchange → same-user session adopted (FR-001); rejects `oauthFlowInterrupted` on timeout/cancel, `identityAlreadyLinked` on conflict (FR-005/FR-006) |
 | `unlink_identity` | `{ identityId: string }` | `Identity[]` (post-unlink list) | `DELETE /auth/v1/user/identities/{identityId}` (row UUID); `lastSignInMethod` when refused (FR-003/FR-004) |
 
-`cancel_oauth_flow` (existing, default permission) cancels an in-flight link round-trip — the flows share the one-at-a-time machinery.
+`cancel_oauth_flow` cancels an in-flight link round-trip — the flows share the one-at-a-time machinery.
 
-## Permissions (FR-007)
-
-`build.rs` additions generate `supabase-auth:allow-get-identities`, `allow-link-identity`, `allow-unlink-identity`. **None** join `supabase-auth:default`; apps opt in:
-
-```jsonc
-"supabase-auth:allow-get-identities",
-"supabase-auth:allow-link-identity",
-"supabase-auth:allow-unlink-identity"
-```
-
-## Event
-
-Existing `supabase-auth://auth-state-changed` gains `event: "IDENTITIES_CHANGED"` (sanitized session payload), emitted after successful link/unlink (FR-008).
-
-## Rust API (extension trait additions)
+## Rust API
 
 ```rust
-let auth = app.supabase_auth();
+let auth = AuthBuilder::new("com.example.app", config).build().await?;
 auth.identities().await?;                       // -> Vec<Identity>
 auth.link_identity("github", None).await?;      // -> Vec<Identity> (full round-trip)
 auth.unlink_identity(&identity_id).await?;      // -> Vec<Identity>
@@ -83,7 +69,6 @@ Behavior contract (FR-009/FR-010):
 - Disconnect disabled with an accessible explanation (`aria-describedby`, visible text) when only one identity remains — before any request (US4-AS3); backend refusals (`lastSignInMethod`) surface the mapped message as a fallback.
 - Signed-out renders a notice, not an empty manager.
 - Errors in `Alert` with `role="alert"`, focus moved, retry where meaningful; axe zero critical violations across states (SC-005).
-- Requires capabilities: the three identity permissions above (plus default set); a permission rejection surfaces the kit's configuration guidance naming the missing permission.
 
 ## Backend prerequisite (documented, FR-012)
 

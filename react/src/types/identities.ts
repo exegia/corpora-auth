@@ -1,4 +1,4 @@
-import { AuthError, Identity, Provider } from "@exegia/plugin-supabase-auth";
+import { AuthError, Identity, Provider } from "@exegia/corpora-auth";
 
 
  type IdentitiesStatus = "loading" | "ready" | "error";

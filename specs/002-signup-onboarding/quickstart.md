@@ -7,12 +7,11 @@ Contracts: [onboarding-ui.md](./contracts/onboarding-ui.md); entities: [data-mod
 ## Prerequisites
 
 - Everything from feature 001's quickstart (local Supabase stack, bun workspace installed)
-- Example app capabilities include `supabase-auth:allow-update-user` (already granted)
 - Two project configs exercised: confirmation **disabled** (local stack default) and **enabled** (`supabase/config.toml` → `[auth.email] enable_confirmations = true`, then `supabase stop && supabase start`); mail UI at `http://127.0.0.1:54324`
 
 ```bash
 bun install
-(cd examples/tauri-app && bun run tauri dev)
+make test:ui
 ```
 
 ## Scenario 1 — Credentials → profile → complete (US1, P1)

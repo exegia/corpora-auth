@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@exegia/plugin-supabase-auth", () => import("@/test/mocks"));
+vi.mock("@exegia/corpora-auth", () => import("@/test/mocks"));
 
 import {
   CONFIRMATION_RETRY_INTERVAL_MS,
@@ -9,7 +9,6 @@ import {
 } from "@/hooks/use-onboarding-flow";
 import {
   ONBOARDING_METADATA_KEY,
-  UPDATE_USER_PERMISSION_MESSAGE,
   type OnboardingStepConfig,
 } from "@/lib/onboarding";
 import * as bindings from "@/test/mocks";
@@ -159,7 +158,7 @@ describe("useOnboardingFlow — credentials to profile (US1)", () => {
     expect(result.current.values).toMatchObject({ display_name: "Ada" });
   });
 
-  it("maps updateUser permission rejections to a configuration error naming the permission", async () => {
+  it("preserves updateUser authorization errors from the server", async () => {
     bindings.signUp.mockResolvedValue({
       status: "signedIn",
       session: bindings.testSession,
@@ -170,11 +169,7 @@ describe("useOnboardingFlow — credentials to profile (US1)", () => {
     const { result } = await renderFlow();
     await act(() => result.current.submitCredentials(CREDS));
 
-    expect(result.current.error?.kind).toBe("configuration");
-    expect(result.current.error?.message).toBe(UPDATE_USER_PERMISSION_MESSAGE);
-    expect(result.current.error?.message).toContain(
-      "supabase-auth:allow-update-user",
-    );
+    expect(result.current.error?.kind).toBe("permissionDenied");
   });
 
   it("exposes emailAlreadyRegistered and resumes via signInInstead without re-registering", async () => {

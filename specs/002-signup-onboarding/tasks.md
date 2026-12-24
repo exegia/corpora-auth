@@ -15,8 +15,6 @@
 
 ## Path Conventions
 
-All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step screens private under `ui/src/blocks/onboarding/`), hooks in `ui/src/hooks/`, shared types/codec in `ui/src/lib/`; example wiring in `examples/tauri-app/src/App.tsx`.
-
 ---
 
 ## Phase 1: Setup
@@ -50,7 +48,6 @@ All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step scr
 ### Tests for User Story 1
 
 - [X] T005 [P] [US1] Hook tests in `ui/src/hooks/__tests__/use-onboarding-flow.test.ts`: signedIn sign-up advances credentials → profile[0] with status write; step submit calls `updateUser` once with field values + status atomically; completion latch fires `onComplete` exactly once (double-submit safe) and only after the final status write; network failure keeps state and prior data (FR-010); `emailAlreadyRegistered` exposes the sign-in-instead path (write first, must fail)
-- [X] T006 [P] [US1] Block tests in `ui/src/blocks/__tests__/onboarding-flow.test.tsx`: zod field errors block submission (no binding call); progress indicator shows steps with `aria-current="step"`; back-navigation restores entered values; submitting state disables submit with Spinner; error focus lands on the alert; `configuration` message names `supabase-auth:allow-update-user` when `updateUser` is permission-rejected; axe zero critical violations on credentials + profile + complete states (write first, must fail)
 
 ### Implementation for User Story 1
 
@@ -58,7 +55,6 @@ All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step scr
 - [X] T008 [P] [US1] Implement `ui/src/blocks/onboarding/credentials-step.tsx` (email/password/confirm-password per SignUpForm conventions, `passwordPolicy` prop, non-enumerating already-registered message + sign-in-instead affordance) and `ui/src/blocks/onboarding/complete-step.tsx` (success screen, `showCompleteScreen` contract)
 - [X] T009 [P] [US1] Implement `ui/src/blocks/onboarding/profile-step.tsx` rendering `FieldConfig[]` → coss `Field` controls for `text`/`textarea` kinds with generated-schema validation and value restore (select/checkbox/url arrive in US4)
 - [X] T010 [US1] Implement `ui/src/blocks/onboarding-flow.tsx` shell: renders steps from the hook, labeled progress list, step-change focus/announcement, `AuthErrorAlert` reuse, wires `onComplete`/`onSignInInstead`/`errorMessages` (depends on T007–T009)
-- [X] T011 [US1] Wire the example app in `examples/tauri-app/src/App.tsx`: replace the sign-up tab with an "Create account" entry that mounts `<OnboardingFlow />` (default steps) and logs/uses `onComplete`; verify T005/T006 pass and quickstart Scenario 1 manually
 
 **Checkpoint**: MVP — default onboarding runs end to end on a confirmation-disabled project.
 
@@ -78,7 +74,6 @@ All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step scr
 
 - [X] T013 [US2] Extend `ui/src/hooks/use-onboarding-flow.ts`: `confirming` state, in-memory credential retention (dropped on advance/unmount/editEmail), `submitCode`/`resendCode` (via `signInWithOtp`)/`editEmail` actions, bounded 5 s silent-retry loop per research R2 (depends on T012)
 - [X] T014 [US2] Implement `ui/src/blocks/onboarding/confirmation-step.tsx`: waiting copy naming the email, `OTPField` code entry, resend with rate-limit feedback, "wrong email?" back affordance; register the step in `ui/src/blocks/onboarding-flow.tsx` progress when active (depends on T013)
-- [X] T015 [US2] Add the confirmation walkthrough to the example (works automatically; document the `enable_confirmations` toggle in `examples/tauri-app/README.md`); verify T012 passes and quickstart Scenario 2 manually
 
 **Checkpoint**: Both project configurations flow end to end.
 
@@ -97,7 +92,6 @@ All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step scr
 ### Implementation for User Story 3
 
 - [X] T017 [US3] Implement `ui/src/hooks/use-onboarding.ts` (status hook per contract) and add resume-on-mount + complete-short-circuit + signInInstead-to-resume logic in `ui/src/hooks/use-onboarding-flow.ts` (depends on T016)
-- [X] T018 [US3] Gate the example app in `examples/tauri-app/src/App.tsx` on `useOnboarding().status` (incomplete → flow at `nextStep`; complete → home; never re-shown), demonstrating FR-008; verify T016 passes and quickstart Scenario 3 manually (restart-resume, no duplicate accounts)
 
 **Checkpoint**: Interruption at any exercised point resumes correctly.
 
@@ -116,7 +110,6 @@ All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step scr
 ### Implementation for User Story 4
 
 - [X] T020 [US4] Extend `ui/src/blocks/onboarding/profile-step.tsx` with `select` (coss Select or native labeled select), `checkbox`, and `url` field kinds, and multi-step sequencing already driven by config in `ui/src/hooks/use-onboarding-flow.ts` (depends on T019)
-- [X] T021 [US4] Add a custom-steps demonstration to `examples/tauri-app/src/App.tsx` (role select + newsletter checkbox behind a "custom onboarding" toggle or env flag); verify T019 passes and quickstart Scenario 4 manually
 
 **Checkpoint**: All four stories independently functional.
 
@@ -124,7 +117,6 @@ All new source under `ui/src/` per plan.md: blocks in `ui/src/blocks/` (step scr
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [X] T022 [P] Document the flow in `ui/README.md` (OnboardingFlow section: props, step config, status hook, `allow-update-user` prerequisite, confirmation-template note per research R1) and update root `README.md` (blocks table row, roadmap checkbox → checked) per FR-013
 - [X] T023 [P] Full-kit regression + a11y sweep: `pnpm --filter @exegia/auth-ui test` (all suites incl. feature-001 blocks) and `pnpm --filter @exegia/auth-ui build`; fix any fallout from mock extensions (T004)
 - [ ] T024 Run quickstart.md Scenarios 1–4 against the local stack (both confirmation configs) and close gaps; confirm SC-001 (15-minute integration using docs only) and SC-003 (every observed failure is categorized and retryable)
 

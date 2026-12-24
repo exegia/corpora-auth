@@ -2,7 +2,7 @@
   "name": "@exegia/use-auth",
   "version": "0.15.0",
   "private": true,
-  "description": "React hooks for tauri-plugin-supabase-auth",
+  "description": "React hooks for Corpora Auth",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@exegia/plugin-supabase-auth": "workspace:*",
+    "@exegia/corpora-auth": "workspace:*",
     "zod": "^4.6.6"
   },
   "peerDependencies": {
@@ -27,7 +27,6 @@
     "@testing-library/jest-dom": "catalog:testing",
     "@testing-library/react": "catalog:testing",
     "@types/react": "catalog:",
-    "@tauri-apps/api": "^2.11.1",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:build",
     "jsdom": "catalog:testing",

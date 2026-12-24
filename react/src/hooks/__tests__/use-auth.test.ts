@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@exegia/plugin-supabase-auth", () => import("@/test/mocks"));
+vi.mock("@exegia/corpora-auth", () => import("@/test/mocks"));
 
 import { authActions, useAuth } from "@/hooks/use-auth";
 import {

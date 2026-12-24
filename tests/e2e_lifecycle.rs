@@ -13,10 +13,10 @@ mod common;
 use std::sync::Arc;
 
 use common::SharedStore;
-use tauri_plugin_supabase_auth::config::{SessionPersistence, ValidatedConfig};
-use tauri_plugin_supabase_auth::engine::AuthEngine;
-use tauri_plugin_supabase_auth::persistence::MemoryStore;
-use tauri_plugin_supabase_auth::state::AuthCore;
+use corpora_auth::config::{SessionPersistence, ValidatedConfig};
+use corpora_auth::engine::AuthEngine;
+use corpora_auth::persistence::MemoryStore;
+use corpora_auth::state::AuthCore;
 
 fn env_config() -> Option<(String, String)> {
     Some((
@@ -88,7 +88,7 @@ async fn full_lifecycle_against_live_stack() {
         Err(e) => {
             assert_eq!(
                 e.kind,
-                tauri_plugin_supabase_auth::error::ErrorKind::Configuration,
+                corpora_auth::error::ErrorKind::Configuration,
                 "unexpected passkey list failure: {e:?}"
             );
             eprintln!(

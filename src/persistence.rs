@@ -27,8 +27,13 @@ impl KeychainStore {
     /// `identifier` should be the app identifier so multiple apps on one
     /// machine keep separate sessions.
     pub fn new(identifier: &str) -> Self {
+        Self::with_service(format!("corpora-auth:{identifier}"))
+    }
+
+    /// Reuse an existing service namespace when migrating a host application.
+    pub fn with_service(service: impl Into<String>) -> Self {
         Self {
-            service: format!("tauri-plugin-supabase-auth:{identifier}"),
+            service: service.into(),
         }
     }
 

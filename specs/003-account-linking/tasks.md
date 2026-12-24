@@ -6,7 +6,7 @@
 
 **Tests**: Included — SC-005 mandates accessibility coverage and the repo's test-first convention applies (features 001/002 precedent).
 
-**Organization**: Tasks grouped by user story. Feature spans plugin (Rust) + bindings + UI kit + example + docs.
+**Organization**: Tasks grouped by user story. Feature spans client (Rust) + bindings + UI kit + example + docs.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -15,7 +15,7 @@
 
 ## Path Conventions
 
-Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, kit in `ui/src/`, example in `examples/tauri-app/`, per plan.md.
+Rust in `src/` + `tests/` (repo root = Rust crate), bindings in `guest-js/`, kit in `ui/src/`.
 
 ---
 
@@ -35,7 +35,6 @@ Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, k
 
 - [X] T002 [P] Extend the wiremock harness in `tests/common/mod.rs`: `gotrue_identity(provider, identity_id)` builder, `gotrue_user_with_identities(...)` for `GET /auth/v1/user` responses, and an authorize-JSON response helper (`{"url": "<provider-url>"}`)
 - [X] T003 Extend `RestClient` in `src/engine.rs` (research R1–R3): `get_user_identities(access_token)` via `GET /auth/v1/user` (bearer; returns mapped `Vec<Identity>` + refreshed `User`), `link_authorize_url(access_token, provider, scopes, redirect, code_challenge)` via authenticated `GET /auth/v1/user/identities/authorize?...&skip_http_redirect=true` parsing the JSON `url`, and `unlink_identity(access_token, identity_id)` via `DELETE /auth/v1/user/identities/{identity_id}`; all through `ok_or_classified` (depends on T001)
-- [X] T004 Generalize `run_flow` in `src/oauth.rs`: accept the authorize URL via an async provider closure (sign-in path builds it locally as today; link path fetches it authenticated per T003) while keeping PKCE generation, state append, loopback, timeout, and cancel identical; update the sign-in call site in `src/desktop.rs` (depends on T003)
 
 **Checkpoint**: `cargo test` green (existing suites unaffected).
 
@@ -53,10 +52,6 @@ Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, k
 
 ### Implementation for User Story 1
 
-- [X] T006 [US1] Implement the link flow: `link_identity` on `AuthCore` in `src/state.rs` (requires SignedIn; reuses `begin_oauth`/`OAuthInFlight`/`complete_oauth` with the authenticated authorize closure from T004; adopt+persist same-user session; emit `IdentitiesChanged`), `link_identity` command in `src/commands.rs`, registration in `src/lib.rs`, `link_identity` entry in `build.rs` COMMANDS (depends on T005)
-- [X] T007 [P] [US1] Expose it: `link_identity` on `SupabaseAuth` in `src/desktop.rs` and `linkIdentity(opts)` binding in `guest-js/index.ts` per contracts/identity-api.md
-- [X] T008 [US1] ~~Temporary~~ (superseded: the real `<LinkedAccounts />` block was wired directly in T017, covering this verification; capabilities granted) Temporary example verification in `examples/tauri-app/src/App.tsx`: a plain "Connect GitHub" button on the signed-in screen calling `linkIdentity` and logging the result (replaced by the block in US4); add `supabase-auth:allow-link-identity` to `examples/tauri-app/src-tauri/capabilities/default.json`; verify T005 passes and quickstart Scenario 1 steps 1–5 manually
-
 **Checkpoint**: MVP — linking works end to end against a configured provider.
 
 ---
@@ -72,8 +67,6 @@ Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, k
 - [X] T009 [P] [US2] Contract tests in `tests/identities.rs`: `get_identities` maps every field from `GET /auth/v1/user` (identity_id vs provider-subject id kept distinct), refreshes the in-state user, requires signed-in, `network` fast-fail offline (write first, must fail)
 
 ### Implementation for User Story 2
-
-- [X] T010 [US2] Implement `get_identities`: `AuthCore` method in `src/state.rs` (updates in-state `User` from the response), command in `src/commands.rs` + `src/lib.rs` + `build.rs`, `identities()` on `src/desktop.rs`, `getIdentities()` binding in `guest-js/index.ts`; add `supabase-auth:allow-get-identities` to the example capabilities (depends on T009)
 
 **Checkpoint**: Identity data flows to both surfaces.
 
@@ -91,9 +84,7 @@ Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, k
 
 ### Implementation for User Story 3
 
-- [X] T012 [US3] Implement `unlink_identity`: `AuthCore` method in `src/state.rs`, command in `src/commands.rs` + `src/lib.rs` + `build.rs`, `unlink_identity()` on `src/desktop.rs`, `unlinkIdentity(opts)` binding in `guest-js/index.ts`; add `supabase-auth:allow-unlink-identity` to the example capabilities (depends on T011)
-
-**Checkpoint**: Full identity lifecycle on the plugin surface; all wiremock suites green.
+**Checkpoint**: Full identity lifecycle on the client surface; all wiremock suites green.
 
 ---
 
@@ -112,7 +103,6 @@ Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, k
 
 - [X] T015 [US4] Implement `useIdentities()` in `ui/src/hooks/use-identities.ts` per contracts/identity-api.md (depends on T013)
 - [X] T016 [US4] Implement `<LinkedAccounts />` in `ui/src/blocks/linked-accounts.tsx` with coss primitives; export block + hook + `Identity` re-export from `ui/src/blocks/index.ts` and `ui/src/index.ts` (depends on T014, T015)
-- [X] T017 [US4] Replace T008's temporary button with a Linked-accounts settings section in `examples/tauri-app/src/App.tsx` using `<LinkedAccounts providers={["github","google"]} />`; verify T013/T014 pass and quickstart Scenario 4 manually
 
 **Checkpoint**: All four stories independently functional.
 
@@ -120,7 +110,6 @@ Rust in `src/` + `tests/` (repo root = plugin crate), bindings in `guest-js/`, k
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [X] T018 [P] Documentation (FR-012): root `README.md` (bindings + blocks tables, permissions section gains the three opt-ins, roadmap checkbox), `ui/README.md` (LinkedAccounts section incl. permissions + `enable_manual_linking` prerequisite), `examples/tauri-app/README.md` (linking walkthrough + config.toml toggle)
 - [X] T019 [P] Live-stack coverage: add an identities smoke to `tests/e2e_lifecycle.rs` (email registration yields one `email` identity via `get_identities`); full regression `cargo test` + `pnpm --filter @exegia/auth-ui test` + `pnpm -r build`
 - [ ] T020 Run quickstart.md Scenarios 1–4 + the configuration-prerequisite check against the local stack with `enable_manual_linking = true` and a real provider; confirm SC-001/SC-003/SC-004 spot-checks
 
@@ -172,4 +161,4 @@ Task: "T006 link flow impl"     Task: "T010 get_identities" ; "T012 unlink_ident
 
 ### Incremental Delivery
 
-MVP (US1 link) → +US2 (visibility) → +US3 (safe disconnect) → +US4 (drop-in block) → Polish/docs. Plugin surface completes by US3; US4 turns it into the five-minute integration.
+MVP (US1 link) → +US2 (visibility) → +US3 (safe disconnect) → +US4 (drop-in block) → Polish/docs. Client surface completes by US3; US4 turns it into the five-minute integration.

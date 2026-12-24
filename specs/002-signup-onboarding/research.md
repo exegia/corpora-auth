@@ -2,21 +2,21 @@
 
 **Branch**: `002-signup-onboarding` | **Date**: 2026-07-20
 
-All unknowns resolve against the existing feature-001 codebase (plugin + UI kit). No new plugin commands are required — a key design constraint carried from the spec.
+All unknowns resolve against the existing feature-001 codebase (client + UI kit). No new client commands are required — a key design constraint carried from the spec.
 
 ## R1. Confirmation-code verification reuses `verifyOtp(type: "email")`
 
 **Decision**: The waiting step redeems signup-confirmation codes with the existing `verifyOtp({ email, token, type: "email" })` binding.
 
-**Rationale**: GoTrue's `/verify` treats `type: "email"` as covering email-based OTP redemption including signup confirmation (supabase-js v2 documents `verifyOtp({ type: 'email' })` for exactly this; the "Confirm signup" template's `{{ .Token }}` is the code). Our plugin's `verify_otp` already passes the type through verbatim, so no Rust change is needed. quickstart.md includes an explicit validation scenario for this path against the local stack.
+**Rationale**: GoTrue's `/verify` treats `type: "email"` as covering email-based OTP redemption including signup confirmation (supabase-js v2 documents `verifyOtp({ type: 'email' })` for exactly this; the "Confirm signup" template's `{{ .Token }}` is the code). Our client's `verify_otp` already passes the type through verbatim, so no Rust change is needed. quickstart.md includes an explicit validation scenario for this path against the local stack.
 
-**Alternatives considered**: adding a dedicated `type: "signup"` passthrough (GoTrue also accepts it) — unnecessary since `email` covers it; a new plugin command — rejected, violates the spec's "no new authentication capabilities" constraint.
+**Alternatives considered**: adding a dedicated `type: "signup"` passthrough (GoTrue also accepts it) — unnecessary since `email` covers it; a new client command — rejected, violates the spec's "no new authentication capabilities" constraint.
 
 ## R2. Auto-advance from the waiting step: silent sign-in retry
 
 **Decision**: While the waiting step is visible, the flow keeps the submitted credentials **in memory only** and periodically (default every 5 s, capped) retries `signInWithPassword` silently. `emailNotConfirmed` → keep waiting; success → advance (US2-AS2 "confirmed via link elsewhere" case); any other error → surface it. An "I've confirmed" button triggers the same attempt on demand.
 
-**Rationale**: A desktop app cannot observe a confirmation that happens in the user's browser via the emailed link; the only observable signal is that password sign-in stops failing with `emailNotConfirmed`. The plugin already categorizes that error distinctly, making the retry loop trivial and safe. Credentials never persist — an app restart during the waiting step falls back to US3 resumption (re-enter password or redeem code).
+**Rationale**: A desktop app cannot observe a confirmation that happens in the user's browser via the emailed link; the only observable signal is that password sign-in stops failing with `emailNotConfirmed`. The client already categorizes that error distinctly, making the retry loop trivial and safe. Credentials never persist — an app restart during the waiting step falls back to US3 resumption (re-enter password or redeem code).
 
 **Alternatives considered**: deep-link/loopback capture of the confirmation redirect (works only when the user's browser is on the same machine and requires redirect-URL configuration — kept out of v1); asking the user to sign in manually after confirming (breaks "advances automatically", US2).
 
@@ -52,16 +52,12 @@ All unknowns resolve against the existing feature-001 codebase (plugin + UI kit)
 
 **Alternatives considered**: none viable client-side without server cooperation.
 
-## R7. Permissions and documentation impact
+## R7. Profile updates
 
-**Decision**: The onboarding flow requires `supabase-auth:allow-update-user` (profile writes) in addition to `supabase-auth:default`; the contract, README section, and example capabilities document this as a prerequisite, and the flow surfaces a `configuration`-kind error naming the missing permission if `updateUser` is rejected.
-
-**Rationale**: `update_user` is deliberately outside the default permission set (feature 001, FR-013). Onboarding cannot function without it, so failing loudly with guidance beats a dead profile step (SC-003's "no silent stalls").
-
-**Alternatives considered**: moving `update_user` into the default set — rejected; it would weaken feature 001's security posture for all consumers.
+Surface Supabase authorization errors and retain entered values for a retry.
 
 ## R8. Testing strategy
 
-**Decision**: Vitest + Testing Library against the mocked bindings for the hook and block (step sequencing, waiting-state retry loop with fake timers, resumption from metadata fixtures, config-driven validation, completion latch, axe on every step); example-app wiring exercised via quickstart scenarios; no Rust test changes (no plugin changes).
+**Decision**: Vitest + Testing Library against the mocked bindings for the hook and block (step sequencing, waiting-state retry loop with fake timers, resumption from metadata fixtures, config-driven validation, completion latch, axe on every step); example-app wiring exercised via quickstart scenarios; no Rust test changes (no client changes).
 
 **Rationale**: The feature is UI-kit-only; the existing `ui/src/test/mocks.ts` harness already fakes every binding used.

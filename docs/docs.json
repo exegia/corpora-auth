@@ -1,8 +1,8 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "willow",
-  "name": "Tauri Plugin Supabase Auth",
-  "description": "Supabase authentication for Tauri v2 desktop apps, with typed webview bindings and React hooks.",
+  "name": "Corpora Auth",
+  "description": "Supabase authentication for Rust, browsers and React.",
   "colors": {
     "primary": "#3514ef",
     "light": "#6354ff",
@@ -29,14 +29,13 @@
         ]
       },
       {
-        "tab": "Plugin",
+        "tab": "Clients",
         "groups": [
           {
             "group": "Setup",
             "pages": [
               "plugin/installation",
               "plugin/configuration",
-              "plugin/permissions",
               "plugin/provider-setup"
             ]
           },
