@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-One monorepo shipping four artifacts from a single lockstep version:
+One Git submodule with a shared version for the plugin, bindings and hooks:
 
 | Path                   | Artifact                                                   | Registry                      |
 | ---------------------- | ---------------------------------------------------------- | ----------------------------- |
 | `src/`, `permissions/` | `tauri-plugin-supabase-auth` (Rust crate)                  | crates.io (not yet published) |
-| `guest-js/`            | `@exegia/plugin-supabase-auth` — typed webview bindings    | npmjs.org + GitHub Packages   |
-| `react/`               | `@exegia/use-auth` — React hooks                            | npm registry (npmjs.org)      |
+| `guest-js/`            | `@exegia/plugin-supabase-auth` — typed webview bindings    | local file dependency   |
+| `react/`               | `@exegia/use-auth` — React hooks                            | local file dependency      |
 | `examples/tauri-app/`  | Runnable demo wiring all three together                    | not published                 |
 | `examples/web-app/`    | Browser-only demo of the hooks (Bun dev server, no Tauri)  | not published                 |
 
@@ -28,7 +28,7 @@ make supabase-up          # local Supabase stack (config at repo root, not in th
 make test                 # Rust suite + 65 hook/lib tests
 make check                # cargo fmt --check, clippy, tsc --noEmit
 make build                # bindings → UI kit → crate package check
-make pack                 # npm tarballs into dist-packages/ for inspection
+make submodule            # build local file dependencies for consuming apps
 make clean:dry            # report what `clean` would remove before running it
 ```
 
@@ -105,7 +105,7 @@ Config (`src/config.rs`) deserializes leniently on purpose so `validate()` can n
 
 `react/` compiles under `noUncheckedIndexedAccess`, so an index or destructure of a possibly-empty collection is an error there. Where an invariant makes the access safe, encode it rather than asserting past it: `assertValidSteps` is an `asserts steps is NonEmptySteps` signature, which is what lets `useOnboardingFlow` index the step list without re-proving it is non-empty.
 
-`guest-js/` wraps `invoke` with types and exposes `onAuthStateChange` (push events on `supabase-auth://auth-state-changed`, no polling). `react/src/hooks/` consume the bindings and are the whole published surface — the package renders nothing and ships no stylesheet, so consumers own every pixel (`examples/tauri-app` wires them to plain HTML + one hand-written stylesheet). User-facing error strings live in `react/src/lib/error-messages.ts` — `src/error.rs` messages are developer-oriented.
+`guest-js/` wraps `invoke` with types and exposes `onAuthStateChange` (push events on `supabase-auth://auth-state-changed`, no polling). `react/src/hooks/` consume the bindings and are the public surface — the package renders nothing and ships no stylesheet, so consumers own every pixel (`examples/tauri-app` wires them to plain HTML + one hand-written stylesheet). User-facing error strings live in `react/src/lib/error-messages.ts` — `src/error.rs` messages are developer-oriented.
 
 ### Tests
 
@@ -117,9 +117,8 @@ Config (`src/config.rs`) deserializes leniently on purpose so `validate()` can n
 - **A stray lockfile inside a workspace package silently forks the dependency graph.** `examples/web-app/` was scaffolded by `bun init`, which left its own `bun.lock`; running `bun install` _inside_ that directory then produced a private `node_modules` with a real (non-symlinked) React that shadowed the workspace one. Only the repo root may hold a `bun.lock` — `find . -name bun.lock -not -path '*/node_modules/*'` should return exactly one path. Always install from the root.
 - **Isolated installs expose phantom dependencies, so "unrelated" builds can start failing after an install change.** Under the old hoisted layout `react/` silently compiled with guest-js's TypeScript 5.9 even though it declares `^7.0.2`; once isolation handed it the TS 7 it actually asked for, `baseUrl` (removed in TS 7) and the untyped `import './styles.css'` both became hard errors (that import is gone now — the stylesheet went with the components). The fix is to make the package honest — declare what you use — not to re-hoist.
 - **`react` tests need `guest-js/dist`.** The hook suite resolves `@exegia/plugin-supabase-auth` through the built bindings, so a fresh checkout fails until they're built. `make test:ui` handles the ordering; raw `vitest` does not.
-- **The two examples consume `@exegia/use-auth` differently, and that is deliberate.** `examples/tauri-app/` compiles it from source, which costs it two things: the package's `__tests__` land in the app's program, and the app has to re-map its _private_ `@/` alias (`"@/*": ["../../react/src/*"]`) into its own path space — where it collides with the app's own `@/`, so whichever entry is listed first silently wins. `examples/web-app/` maps `@exegia/use-auth` to `../../react/dist` instead and keeps `@/*` for itself; that is what a published consumer resolves, and `skipLibCheck` makes the declarations free. Restoring the source mapping there produces 164 errors, so don't. Two consequences: bun honours tsconfig `paths`, so the web example's **bundle** comes from `ui/dist` too (its make targets depend on `build-ui`, not just `build-bindings`), and a stale `react/dist` is a stale app. Map the path at the _directory_, never at a bare `.d.ts` — tsc is happy either way but bun follows the mapping and fails with `No matching export`.
+- **The two examples consume `@exegia/use-auth` differently, and that is deliberate.** `examples/tauri-app/` compiles it from source, which costs it two things: the package's `__tests__` land in the app's program, and the app has to re-map its _private_ `@/` alias (`"@/*": ["../../react/src/*"]`) into its own path space — where it collides with the app's own `@/`, so whichever entry is listed first silently wins. `examples/web-app/` maps `@exegia/use-auth` to `../../react/dist` instead and keeps `@/*` for itself; that is what a submodule consumer resolves, and `skipLibCheck` makes the declarations free. Restoring the source mapping there produces 164 errors, so don't. Two consequences: bun honours tsconfig `paths`, so the web example's **bundle** comes from `ui/dist` too (its make targets depend on `build-ui`, not just `build-bindings`), and a stale `react/dist` is a stale app. Map the path at the _directory_, never at a bare `.d.ts` — tsc is happy either way but bun follows the mapping and fails with `No matching export`.
 - **`bun run --filter '*'` does not order by workspace dependency in bun 1.3.2** (the version `packageManager` pins and CI installs); 1.3.14 does. That made the root `build` script a race that passed locally and failed in CI with `TS2307: Cannot find module '@exegia/plugin-supabase-auth'`. The script now chains the three packages explicitly — keep it that way rather than relying on the bun version.
-- **`bun pm pack` does not apply `publishConfig` field overrides** (pnpm did). Packing `@exegia/use-auth` naively yields a tarball whose `package.json` still points at `./src/index.ts`. `scripts/pack.sh` and `scripts/publish.sh` both apply it, via `apply_publish_config` in `scripts/lib.sh` — don't bypass them.
 - **Escaped-colon Make targets** (`build\:ui`) work as target names but are silently ignored as _prerequisites_. Every rule is a plain name with the `area:thing` form as an alias; express dependencies between the plain names.
 - **Root `clean` ≠ example `clean`.** Root removes `node_modules` and both Cargo targets (~10G, prompts first); the example's keeps dependencies. `make clean:build` is the root equivalent.
 - **macOS ships GNU Make 3.81** — no `.ONESHELL`, and awk has no lazy quantifiers, so `help`-style target parsing needs explicit anchoring rather than `.*?`.
@@ -133,18 +132,13 @@ Config (`src/config.rs`) deserializes leniently on purpose so `validate()` can n
 `.github/WORKFLOW.md` is the full description; the shape is corpora-ui's, ported here in one migration (2026-08-01) that replaced the `dev → next → main` train and its five workflows:
 
 ```
-<type>/<slug> ──PR──> release/vX.Y.Z ──PR──> main ──> crates.io + npm + tag
+<type>/<slug> ──PR──> release/vX.Y.Z ──PR──> main ──> Git tag + optional crates.io
 ```
 
 Everything CI does is a one-line `make` target, so every step is reproducible locally. The pipeline logic lives in `scripts/{version,publish,release}.sh`; `.github/workflows/*.yml` only wires triggers, permissions and tokens to them.
 
-Three things about it that are specific to this repo:
-
-- **One version, three manifests.** `guest-js/package.json`, `react/package.json` and `Cargo.toml` must agree — `make version:set` writes all three plus both lockfiles, and `pr-guard` refuses a PR into `main` where they disagree with each other or with the `release/vX.Y.Z` branch name. A partial bump publishes the crate and the npm packages under different numbers and nothing downstream can tell.
-- **`version:set` regenerates `bun.lock` rather than re-installing over it.** `bun.lock` pins each workspace member's own version and `bun publish` resolves `workspace:*` against that pin, not the live `package.json` — a plain `bun install` does not re-resolve it. That is how v0.5.0 shipped `@exegia/use-auth` depending on `@exegia/plugin-supabase-auth@0.2.2`.
-- **The bindings ship to two registries, from one command.** `@exegia/use-auth` is public on npmjs and pins `@exegia/plugin-supabase-auth` exactly, so publishing the bindings to GitHub Packages alone made the hooks installable but not *resolvable* by anyone who didn't also map the scope at GitHub with a `read:packages` token (issue #60). `make publish-bindings` does both registries in one invocation — the version cannot drift between them — and `make publish-verify` reproduces the failing install (a throwaway project, `@exegia` at npmjs, no token) and gates the tag on it. What routes a scoped publish is the `@exegia:registry=` line in the `.npmrc` the script writes — measured on bun 1.3.14, it beats both `--registry` and `publishConfig.registry`, so `guest-js/package.json` declares no registry at all now that it has two.
-- **crates.io is wired but not enabled.** `make publish:crate` skips with a job-summary note until `CARGO_REGISTRY_TOKEN` exists; the two npm packages ship regardless. `make build:plugin` (`cargo publish --dry-run`) is the verification half and runs in `check` on every PR.
-
-`make pack` and `make build:*` only verify a release would work — they never publish. `make publish:*` and `make release:tag` are idempotent: an already-published version or an existing tag is skipped, so re-running a partly-failed release is safe.
+- **One version, three manifests.** Run `make version:check` before opening the release PR.
+- **JavaScript distribution.** Apps pin the submodule and run `make submodule` before installing their own dependencies. Run `make test-submodule` to check imports, entry points and React identity.
+- **Rust distribution.** Use the submodule path. `make publish:crate` skips when `CARGO_REGISTRY_TOKEN` is absent.
 
 The org-level allowed-actions policy on `exegia` (`selected`, one disallowed action kills a whole workflow at startup with no logs) now admits `dtolnay/rust-toolchain`, `Swatinem/rust-cache`, `supabase/setup-cli` and `oven-sh/setup-bun`, plus everything GitHub-owned and verified-creator. Read it with `gh api /orgs/exegia/actions/permissions/selected-actions` before adding a new action to any workflow — an unlisted one fails invisibly, and `gh run view --log-failed` shows nothing.

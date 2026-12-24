@@ -16,8 +16,3 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version: 24
-
-    # No registry-url on purpose. `bun publish` does not reliably read the
-    # .npmrc setup-node writes (oven-sh/bun#24124); scripts/publish.sh writes
-    # its own, per registry, for the duration of one publish. See the comment
-    # there — that placement is the verified one.

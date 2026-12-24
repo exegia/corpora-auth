@@ -95,7 +95,7 @@ cmd_pr() {
   body="$(mktemp)"
   {
     printf 'Release **v%s**.\n\n' "$version"
-    printf 'Ships `tauri-plugin-supabase-auth`, `@exegia/plugin-supabase-auth` and `@exegia/use-auth`, all at v%s.\n\n## Changes\n\n' "$version"
+    printf 'Pin the Corpora Auth submodule to `v%s` for the Rust plugin, web bindings and React hooks.\n\n## Changes\n\n' "$version"
     cmd_notes "origin/main..origin/$branch"
     printf '\n---\nRefreshed automatically whenever a PR lands on `%s`.\n' "$branch"
   } > "$body"
@@ -136,9 +136,7 @@ cmd_branch() {
 
   git checkout --quiet -B "$branch" origin/main
   "$VERSION_SH" set "$version"
-  # bun.lock and Cargo.lock are rewritten by `version.sh set` alongside the
-  # three manifests, and all five belong in the one bump commit.
-  git add guest-js/package.json react/package.json Cargo.toml Cargo.lock bun.lock
+  git add guest-js/package.json react/package.json Cargo.toml Cargo.lock examples/tauri-app/src-tauri/Cargo.lock bun.lock
   git commit --quiet -m "chore(release): open v$version"
   git push --quiet -u origin "$branch"
   ok "opened $branch"

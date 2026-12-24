@@ -26,7 +26,7 @@ react/dist/
 react/node_modules/
 supabase/
 
-# Local npm tarballs from `make pack`
+# Local file dependencies from `make submodule`
 dist-packages/
 
 # Agent skill mirrors — canonical copies live in docs/skills/

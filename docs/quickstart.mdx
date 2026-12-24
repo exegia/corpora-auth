@@ -9,14 +9,24 @@ Email/password, magic links and one-time codes work against a fresh local Supaba
 
 - A Tauri v2 app with a Rust `src-tauri/` crate
 - A Supabase project (hosted, or a local stack via `supabase start`)
-- A GitHub token with `read:packages` to install the bindings package from GitHub Packages (`@exegia/use-auth` comes from the public npm registry and needs no token)
+- Git, Make, Bun and Node.js 24
 
 <Steps>
 <Step title="Install the plugin">
 
+From the app root, pin the plugin, bindings and hooks to one revision.
+
+```bash
+git submodule add https://github.com/exegia/corpora-auth.git vendor/corpora-auth
+git -C vendor/corpora-auth checkout v0.14.0
+git add .gitmodules vendor/corpora-auth
+make -C vendor/corpora-auth submodule
+```
+
+
 ```toml src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-supabase-auth = { git = "https://github.com/exegia/corpora-auth" }
+tauri-plugin-supabase-auth = { path = "../vendor/corpora-auth" }
 ```
 
 ```rust src-tauri/src/lib.rs
@@ -28,14 +38,26 @@ tauri::Builder::default()
 
 <Step title="Install the frontend packages">
 
-Both packages live on the public npm registry, so this needs no `.npmrc` and no token:
+Add these entries to your app’s `package.json` dependencies. Omit `@exegia/use-auth` if you only need the bindings.
 
-```bash
-bun add @exegia/use-auth        # optional: the React hooks
-bun add @exegia/plugin-supabase-auth
+```json
+{
+  "dependencies": {
+    "@exegia/plugin-supabase-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
+    "@exegia/use-auth": "file:vendor/corpora-auth/dist-packages/react"
+  }
+}
 ```
 
-Adding the hooks pulls the bindings in with them — install the bindings on their own only if you are not using React.
+Run `bun install` and commit the app manifest and lockfile with the submodule pointer. The hooks use the app’s React and React DOM 19.2.8 or later in the 19.x line. Keep the generated `dist-packages/` directories out of Git.
+
+On another machine or in CI, prepare the pinned revision before installing the app.
+
+```bash
+git submodule update --init --recursive
+make -C vendor/corpora-auth submodule
+bun install --frozen-lockfile
+```
 
 </Step>
 

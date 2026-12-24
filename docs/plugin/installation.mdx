@@ -15,13 +15,22 @@ The plugin has three installable pieces. The Rust crate is required; the binding
 | Supabase | Any GoTrue-backed project: hosted, self-hosted, or a local `supabase start` stack |
 | Node | Required alongside bun — the TypeScript toolchain spawns it |
 
-## The Rust crate
+## Pin the submodule
 
-The crate is not on crates.io yet, so consume it as a git dependency.
+From the app root, pin the plugin, bindings and hooks to one revision.
+
+```bash
+git submodule add https://github.com/exegia/corpora-auth.git vendor/corpora-auth
+git -C vendor/corpora-auth checkout v0.14.0
+git add .gitmodules vendor/corpora-auth
+make -C vendor/corpora-auth submodule
+```
+
+## The Rust crate
 
 ```toml src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-supabase-auth = { git = "https://github.com/exegia/corpora-auth" }
+tauri-plugin-supabase-auth = { path = "../vendor/corpora-auth" }
 ```
 
 Register it on the builder:
@@ -37,39 +46,28 @@ tauri::Builder::default()
 
 ## The frontend packages
 
-`@exegia/use-auth` is published to the public npm registry and installs with no extra configuration:
+Add these entries to your app’s `package.json` dependencies. Omit `@exegia/use-auth` if you only need the bindings.
 
-<CodeGroup>
-
-```bash bun
-bun add @exegia/use-auth
+```json
+{
+  "dependencies": {
+    "@exegia/plugin-supabase-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
+    "@exegia/use-auth": "file:vendor/corpora-auth/dist-packages/react"
+  }
+}
 ```
 
-```bash npm
-npm install @exegia/use-auth
+Run `bun install` and commit the app manifest and lockfile with the submodule pointer. The hooks use the app’s React and React DOM 19.2.8 or later in the 19.x line. Keep the generated `dist-packages/` directories out of Git.
+
+On another machine or in CI, prepare the pinned revision before installing the app.
+
+```bash
+git submodule update --init --recursive
+make -C vendor/corpora-auth submodule
+bun install --frozen-lockfile
 ```
 
-</CodeGroup>
-
-The bindings package is published there too, so installing it directly needs no registry mapping and no token either:
-
-<CodeGroup>
-
-```bash bun
-bun add @exegia/plugin-supabase-auth
-```
-
-```bash npm
-npm install @exegia/plugin-supabase-auth
-```
-
-</CodeGroup>
-
-<Note>
-  `@exegia/plugin-supabase-auth` is also published to GitHub Packages at the same version, for projects that already map the `@exegia` scope there. Both registries get every release, and the release pipeline verifies they agree before it tags. Nothing here requires that mapping — if you do use it, point the whole scope at GitHub Packages and give it a token with `read:packages`.
-</Note>
-
-`@exegia/use-auth` declares `react` and `react-dom` 19 as peer dependencies and depends on the bindings package, so installing the hooks pulls the bindings in with it. It ships no stylesheet and no components — nothing to import besides the hooks themselves.
+To upgrade, fetch tags inside the submodule, check out the reviewed tag and repeat the build. Update the app lockfile and commit the new submodule pointer.
 
 ## Next
 

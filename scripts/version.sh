@@ -7,7 +7,7 @@
 #
 # guest-js is the canonical read: it is what `release.sh tag` names the tag
 # after. The other two are asserted equal rather than trusted — `pr-guard` refuses a release PR whose three disagree,
-# because a partial bump publishes a crate and an npm package under different
+# because a partial bump would version the crate and bindings under different
 # numbers and nothing downstream can tell.
 #
 #   ./scripts/version.sh current          # print the version
@@ -81,19 +81,12 @@ cmd_set() {
   ' Cargo.toml > Cargo.toml.tmp && mv Cargo.toml.tmp Cargo.toml
   ok "Cargo.toml"
 
-  cargo update --workspace --quiet 2>/dev/null || true
-  ok "Cargo.lock"
-
-  # bun.lock pins each workspace member's own version, and `bun publish`
-  # resolves `workspace:*` deps against that pin rather than the live
-  # package.json — so a stale lockfile ships @exegia/use-auth depending on an
-  # old @exegia/plugin-supabase-auth (this is exactly how v0.5.0 went out
-  # pinned to 0.2.2). Verified: a plain `bun install` over an existing lockfile
-  # does NOT re-resolve a `workspace:*` specifier. It has to be regenerated.
-  rm -f bun.lock
-  bun install >/dev/null
-  ok "bun.lock regenerated"
-
+  # A release changes only the workspace versions. Keep the dependency graph
+  # pinned in both Rust workspaces and the Bun workspace.
+  cargo update --workspace --quiet
+  cargo update --workspace --quiet --manifest-path examples/tauri-app/src-tauri/Cargo.toml
+  bun install --lockfile-only
+  ok "lockfiles updated"
   echo ""
 }
 

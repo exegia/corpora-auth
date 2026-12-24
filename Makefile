@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-REPO_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+REPO_ROOT := $(CURDIR)
 SCRIPTS   := $(REPO_ROOT)/scripts
 EXAMPLE   := $(REPO_ROOT)/examples/tauri-app
 WEB       := $(REPO_ROOT)/examples/web-app
@@ -20,7 +20,7 @@ BUN ?= bun
 # `--frozen-lockfile` in CI (the workflows set it), a plain install locally.
 INSTALL_FLAGS ?=
 
-# Workspace package names, so the targets read the way the registry does.
+# Workspace package names.
 # Every script in every workspace package.json has a target below; `make help`
 # is the index. The mapping is:
 #
@@ -38,10 +38,7 @@ CRATE        := tauri-plugin-supabase-auth
 # Extra arguments forwarded by the `tauri` passthrough target: make tauri ARGS="info"
 ARGS ?=
 
-# Where `make pack` drops inspectable tarballs.
-DIST := $(REPO_ROOT)/dist-packages
-
-export REPO_ROOT SCRIPTS EXAMPLE WEB BUN PKG_BINDINGS PKG_UI PKG_TAURI PKG_WEB CRATE DIST
+export REPO_ROOT SCRIPTS EXAMPLE WEB BUN PKG_BINDINGS PKG_UI PKG_TAURI PKG_WEB CRATE
 
 .DEFAULT_GOAL := help
 
@@ -59,7 +56,7 @@ help: ## Show this help
 			if (match(target, /[^\\]:/)) target = substr(target, 1, RSTART); \
 			gsub(/\\/, "", target); \
 			printf "    \033[36m%-20s\033[0m %s\n", target, $$2 }' \
-		$(REPO_ROOT)/Makefile
+		"$(REPO_ROOT)/Makefile"
 	@echo ""
 	@echo "  Tauri example targets: make -C examples/tauri-app help"
 	@echo ""
@@ -121,7 +118,7 @@ tauri: ## Run the Tauri CLI in the example app: make tauri ARGS="info"
 # every dependency below is expressed between the plain names.
 
 .PHONY: build
-build: build-bindings build-ui build-plugin ## Build every publishable artifact
+build: build-bindings build-ui build-plugin ## Build bindings, hooks and the Rust crate
 
 build\:bindings: build-bindings ## Build @exegia/plugin-supabase-auth (tsup, esm+cjs+dts)
 build-bindings:
@@ -152,9 +149,14 @@ docker\:shell: docker-shell ## Build the image and open a shell in it with the r
 docker-shell:
 	@"$(SCRIPTS)/build-docker.sh" --shell
 
-.PHONY: pack
-pack: build-bindings build-ui ## Produce inspectable npm tarballs in dist-packages/
-	@"$(SCRIPTS)/pack.sh"
+.PHONY: submodule test-submodule
+submodule: ## Build private file dependencies for an app using this Git submodule
+	@$(BUN) install --frozen-lockfile
+	@$(MAKE) --no-print-directory build-ui
+	@node scripts/submodule.mjs
+
+test-submodule: submodule ## Install both packages in a clean consumer and load the entry points
+	@bash scripts/test-submodule.sh
 
 # ---------------------------------------------------------------- test
 
@@ -288,24 +290,9 @@ release\:tag: release-tag ## Tag v<version> and publish the GitHub Release
 release-tag:
 	@"$(SCRIPTS)/release.sh" tag
 
-.PHONY: publish
-publish: publish-bindings publish-ui publish-crate publish-verify ## Publish all three artifacts (CI only — needs registry tokens)
-
-publish\:bindings: publish-bindings ## Publish @exegia/plugin-supabase-auth to GitHub Packages and npmjs.org
-publish-bindings:
-	@"$(SCRIPTS)/publish.sh" bindings
-
-publish\:ui: publish-ui ## Publish @exegia/use-auth to npmjs.org
-publish-ui:
-	@"$(SCRIPTS)/publish.sh" ui
-
 publish\:crate: publish-crate ## Publish tauri-plugin-supabase-auth to crates.io (skips without a token)
 publish-crate:
 	@"$(SCRIPTS)/publish.sh" crate
-
-publish\:verify: publish-verify ## Assert both registries carry this version and it installs with no token
-publish-verify:
-	@"$(SCRIPTS)/publish.sh" verify
 
 rulesets\:diff: rulesets-diff ## List the rulesets GitHub currently has
 rulesets-diff:
@@ -356,6 +343,6 @@ clean-dry:
 .PHONY: pr-guard version-current version-next version-set version-check
 .PHONY: release\:notes release\:pr release\:branch release\:delete release\:tag
 .PHONY: release-notes release-pr release-branch release-delete release-tag
-.PHONY: publish\:bindings publish\:ui publish\:crate publish\:verify rulesets\:diff rulesets\:apply
-.PHONY: publish-bindings publish-ui publish-crate publish-verify rulesets-diff rulesets-apply
+.PHONY: publish\:crate rulesets\:diff rulesets\:apply
+.PHONY: publish-crate rulesets-diff rulesets-apply
 .PHONY: clean\:build clean\:dry clean-build clean-dry
