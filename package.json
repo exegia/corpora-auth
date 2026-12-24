@@ -38,5 +38,5 @@
     "test": "bun run --filter '*' test",
     "test:e2e": "cargo test --test e2e_lifecycle -- --ignored --nocapture"
   },
-  "packageManager": "bun@1.3.2"
+  "packageManager": "bun@1.5.0"
 }

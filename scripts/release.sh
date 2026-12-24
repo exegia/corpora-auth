@@ -54,7 +54,7 @@ cmd_guard() {
       # The crate and both packages ship one number. A PR that bumped only some
       # of them would publish tauri-plugin-supabase-auth and @exegia/use-auth
       # under different versions, and nothing downstream could tell.
-      "$VERSION_SH" check || reject "the three manifests declare different versions"
+      "$VERSION_SH" check || reject "release versions disagree in the manifests or bun.lock"
 
       local want
       want="release/v$(version)"
