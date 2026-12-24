@@ -1,11 +1,7 @@
 //! Pluggable WebAuthn ceremony seam (feature 004, research R5).
 //!
-//! The plugin owns every server round-trip; only the OS credential prompt is
-//! delegated. The webview cannot run WebAuthn on macOS (WKWebView gates
-//! `navigator.credentials` behind the Apple-approved-browser entitlement), so
-//! the prompt runs natively behind this trait. Precedence: an app-supplied
-//! provider (via `PluginBuilder::ceremony_provider`) beats the built-in for
-//! the target OS; with neither, passkeys report unusable (FR-006–FR-008).
+//! The client handles server requests. A host-supplied provider takes
+//! precedence over the built-in platform authenticator.
 //!
 //! Providers may block: they are invoked on a blocking thread, and no network
 //! timeout spans the prompt (FR-014) — the server's challenge TTL is the
@@ -49,7 +45,7 @@ pub trait CeremonyProvider: Send + Sync {
 }
 
 /// The built-in provider for the compile target, if one exists. Constructed
-/// at plugin init with the configured asserted origin (research R8) and
+/// at client startup with the configured asserted origin (research R8) and
 /// installed as the fallback tier — an app-supplied provider always wins.
 /// macOS ignores `origin`: the OS derives it from the app's Associated
 /// Domains binding. Windows asserts the configured origin in

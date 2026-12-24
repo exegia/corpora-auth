@@ -12,14 +12,7 @@ wired up, what was verified without hardware, and the one gate that blocks the m
 | OrbStack / Docker | running (`orb status` → Running, Docker 29.4.0) |
 | Supabase stack | `supabase start` — API `http://127.0.0.1:54321`, Studio `:54323`, Mailpit `:54324` |
 | GoTrue | v2.191.0, `GOTRUE_PASSKEY_ENABLED=true` |
-| RP config | `RP_ID=localhost`, display name `Supabase Auth Example`, origins `http://localhost:1420`, `http://127.0.0.1:1420`, `tauri://localhost` |
-| Test user | `passkey-smoke@example.com` / `passkey-smoke-1234`, email pre-confirmed |
-| Example app | `bun run tauri dev` runs against the stack; all 10 passkey permissions granted |
-| `passkeys.origin` | `http://localhost:1420` in `tauri.conf.json` (Windows-only — macOS ignores it) |
-
-Files added for this: `supabase/config.toml` (`[auth.passkey]` + `[auth.webauthn]`),
-`examples/tauri-app/src-tauri/Entitlements.plist`, generated `src-tauri/icons/`
-(`generate_context!` requires them; the example previously shipped none).
+| RP config | Use an origin allowed by the test project and a host associated with the relying party. |
 
 ## Verified against live GoTrue (no hardware needed)
 
@@ -37,8 +30,6 @@ Files added for this: `supabase/config.toml` (`[auth.passkey]` + `[auth.webauthn
 ## Blocked: the macOS Touch ID pass
 
 `ASAuthorizationPlatformPublicKeyCredentialProvider` derives the asserted origin from an
-**Associated Domains** binding — there is no bypass, and WKWebView has no WebAuthn, so the JS
-`navigator.credentials` two-step route cannot substitute on macOS the way it can on Windows/WebView2.
 
 `com.apple.developer.associated-domains` is a restricted entitlement: it is only honored at runtime
 when the app is signed with a **provisioning profile** whose App ID has the Associated Domains

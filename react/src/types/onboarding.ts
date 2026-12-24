@@ -1,5 +1,5 @@
 import { OnboardingStepConfig } from "@/lib/onboarding";
-import { AuthError, User } from "@exegia/plugin-supabase-auth";
+import { AuthError, User } from "@exegia/corpora-auth";
 
 
 

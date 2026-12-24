@@ -34,7 +34,7 @@ cmd_crate() {
     return 0
   fi
 
-  # --no-verify: `make build-plugin` (cargo publish --dry-run) already packaged
+  # --no-verify: `make build-crate` (cargo publish --dry-run) already packaged
   # and compiled this exact tree in the `check` job on the release PR.
   cargo publish --no-verify
   ok "published $name v$version"

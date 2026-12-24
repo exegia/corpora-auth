@@ -2,7 +2,7 @@
 
 **Feature**: 002-signup-onboarding | **Date**: 2026-07-20
 
-New exports from `@exegia/auth-ui`. Types reference [data-model.md](../data-model.md). No plugin/binding changes; the flow consumes existing bindings only (`signUp`, `signInWithPassword`, `signInWithOtp` for resend, `verifyOtp`, `updateUser`, `getSession`, `onAuthStateChange`).
+New exports from `@exegia/auth-ui`. Types reference [data-model.md](../data-model.md). No client/binding changes; the flow consumes existing bindings only (`signUp`, `signInWithPassword`, `signInWithOtp` for resend, `verifyOtp`, `updateUser`, `getSession`, `onAuthStateChange`).
 
 ## `<OnboardingFlow />`
 
@@ -20,7 +20,6 @@ interface OnboardingFlowProps {
 Behavior contract:
 - Renders a progress indicator (declared steps + built-ins), announces step changes to assistive tech, moves focus to the step heading on advance and to the alert on error (FR-011).
 - Resumes automatically: when mounted with a signed-in user whose status is incomplete, starts at `nextStep` (US3); when complete, calls `onComplete` immediately without re-running (edge case).
-- Requires host capability `supabase-auth:allow-update-user`; a rejected `updateUser` surfaces a `configuration`-kind message naming the permission (R7).
 - Waiting state (confirmation step): OTP code entry (`verifyOtp(type: "email")`), resend with rate-limit feedback (`rateLimited.retryAfterSecs` surfaced), "wrong email?" back path, and a silent sign-in retry every 5 s using in-memory credentials — dropped on unmount (R2).
 - Every step: zod validation before any network call; in-progress disables submit with Spinner; failures keep completed data (FR-002/FR-010).
 

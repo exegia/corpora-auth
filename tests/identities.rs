@@ -6,9 +6,9 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
+use corpora_auth::error::ErrorKind;
+use corpora_auth::oauth::{self, FlowKind};
 use serde_json::json;
-use tauri_plugin_supabase_auth::error::ErrorKind;
-use tauri_plugin_supabase_auth::oauth::{self, FlowKind};
 use wiremock::matchers::{header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -29,9 +29,9 @@ fn link_harness(url: &str, ports: Vec<u16>, timeout_secs: u32) -> Harness {
     let mut config = config_for(url);
     config.callback_ports = ports;
     config.flow_timeout_secs = timeout_secs;
-    let store = Arc::new(tauri_plugin_supabase_auth::persistence::MemoryStore::new());
-    let engine = tauri_plugin_supabase_auth::engine::AuthEngine::new(url, "test-anon-key").unwrap();
-    let core = Arc::new(tauri_plugin_supabase_auth::state::AuthCore::new(
+    let store = Arc::new(corpora_auth::persistence::MemoryStore::new());
+    let engine = corpora_auth::engine::AuthEngine::new(url, "test-anon-key").unwrap();
+    let core = Arc::new(corpora_auth::state::AuthCore::new(
         engine,
         config,
         Box::new(SharedStore(store.clone())),

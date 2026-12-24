@@ -1,10 +1,10 @@
 /**
- * vi.mock-able fake of `@exegia/plugin-supabase-auth`.
+ * vi.mock-able fake of `@exegia/corpora-auth`.
  *
  * Usage in a test file:
  *
  * ```ts
- * vi.mock("@exegia/plugin-supabase-auth", () => import("@/test/mocks"));
+ * vi.mock("@exegia/corpora-auth", () => import("@/test/mocks"));
  * import * as bindings from "@/test/mocks";
  * beforeEach(() => bindings.resetAuthMocks());
  * ```
@@ -25,9 +25,9 @@ import type {
   Session,
   SignUpResult,
   User,
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 
-export type * from "@exegia/plugin-supabase-auth";
+export type * from "@exegia/corpora-auth";
 
 const ERROR_KINDS = new Set([
   "invalidCredentials",

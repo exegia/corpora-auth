@@ -9,10 +9,9 @@ Contracts: [identity-api.md](./contracts/identity-api.md); entities: [data-model
 - Feature 001/002 quickstart setup (local stack, workspace installed)
 - **Enable manual linking**: `supabase/config.toml` → `[auth] enable_manual_linking = true`, then `supabase stop && supabase start`
 - At least one OAuth provider configured with redirect `http://127.0.0.1:43823/callback` (e.g. GitHub) for the full link round-trip
-- Example capabilities include the three identity permissions (granted in this feature's example changes)
 
 ```bash
-bun install && (cd examples/tauri-app && bun run tauri dev)
+make test:ui
 ```
 
 ## Scenario 1 — Connect a provider to an email account (US1, P1)

@@ -1,15 +1,11 @@
 import { z } from "zod";
-import type { AuthError, User } from "@exegia/plugin-supabase-auth";
+import type { User } from "@exegia/corpora-auth";
 
 /**
  * Reserved `user_metadata` key holding the onboarding status record (R3).
  * `FieldConfig.name` must never equal this key.
  */
 export const ONBOARDING_METADATA_KEY = "corpora_onboarding";
-
-/** Message surfaced when `updateUser` is rejected by the host's capabilities (R7). */
-export const UPDATE_USER_PERMISSION_MESSAGE =
-  'Saving your profile was rejected. The app must grant the "supabase-auth:allow-update-user" permission in its capabilities to run onboarding.';
 
 export interface SelectOption {
   value: string;
@@ -280,16 +276,4 @@ export function schemaForStep(
     shape[field.name] = schemaForField(field);
   }
   return z.object(shape);
-}
-
-/**
- * Maps an `updateUser` rejection to the flow's user-facing error: permission
- * rejections become a `configuration` error naming the missing
- * `supabase-auth:allow-update-user` permission (R7).
- */
-export function describeUpdateUserError(error: AuthError): AuthError {
-  if (error.kind === "permissionDenied" || error.kind === "configuration") {
-    return { kind: "configuration", message: UPDATE_USER_PERMISSION_MESSAGE };
-  }
-  return error;
 }

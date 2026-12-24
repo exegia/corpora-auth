@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The one version number, in the three places that declare it.
 #
-#   guest-js/package.json   @exegia/plugin-supabase-auth
+#   guest-js/package.json   @exegia/corpora-auth
 #   react/package.json      @exegia/use-auth
-#   Cargo.toml              tauri-plugin-supabase-auth
+#   Cargo.toml              corpora-auth
 #
 # guest-js is the canonical read: it is what `release.sh tag` names the tag
 # after. The other two are asserted equal rather than trusted — `pr-guard` refuses a release PR whose three disagree,
@@ -91,9 +91,8 @@ cmd_set() {
   ok "Cargo.toml"
 
   # A release changes only the workspace versions. Keep the dependency graph
-  # pinned in both Rust workspaces and the Bun workspace.
+  # pinned in the Rust and Bun lockfiles.
   cargo update --workspace --quiet
-  cargo update --workspace --quiet --manifest-path examples/tauri-app/src-tauri/Cargo.toml
   bun install --lockfile-only
   cmd_check
   ok "lockfiles updated"

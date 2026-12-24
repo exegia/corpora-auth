@@ -5,9 +5,9 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
+use corpora_auth::error::ErrorKind;
+use corpora_auth::oauth;
 use serde_json::json;
-use tauri_plugin_supabase_auth::error::ErrorKind;
-use tauri_plugin_supabase_auth::oauth;
 use wiremock::matchers::{body_partial_json, method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
 
@@ -29,9 +29,9 @@ fn oauth_harness(url: &str, ports: Vec<u16>, timeout_secs: u32) -> Harness {
     let mut config = config_for(url);
     config.callback_ports = ports;
     config.flow_timeout_secs = timeout_secs;
-    let store = Arc::new(tauri_plugin_supabase_auth::persistence::MemoryStore::new());
-    let engine = tauri_plugin_supabase_auth::engine::AuthEngine::new(url, "test-anon-key").unwrap();
-    let core = Arc::new(tauri_plugin_supabase_auth::state::AuthCore::new(
+    let store = Arc::new(corpora_auth::persistence::MemoryStore::new());
+    let engine = corpora_auth::engine::AuthEngine::new(url, "test-anon-key").unwrap();
+    let core = Arc::new(corpora_auth::state::AuthCore::new(
         engine,
         config,
         Box::new(SharedStore(store.clone())),
@@ -173,7 +173,7 @@ async fn completion_after_cancel_is_rejected() {
     let _cancel = h.core.begin_oauth("github").await.unwrap();
     h.core.abort_oauth().await; // user cancelled while the browser was open
 
-    let session: tauri_plugin_supabase_auth::models::Session =
+    let session: corpora_auth::models::Session =
         serde_json::from_str(&stored_session_json("late-at", 3600)).unwrap();
     let err = h.core.complete_oauth(session).await.unwrap_err();
     assert_eq!(err.kind, ErrorKind::OauthFlowInterrupted);

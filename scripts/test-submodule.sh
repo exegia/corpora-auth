@@ -11,7 +11,7 @@ cat > package.json <<'JSON'
 {
   "private": true,
   "dependencies": {
-    "@exegia/plugin-supabase-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
+    "@exegia/corpora-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
     "@exegia/use-auth": "file:vendor/corpora-auth/dist-packages/react",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
@@ -22,10 +22,10 @@ bun install --ignore-scripts
 node --input-type=module <<'JS'
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { getSession } from "@exegia/plugin-supabase-auth";
-import "@exegia/plugin-supabase-auth/web";
-import "@exegia/plugin-supabase-auth/tauri";
+import { getSession } from "@exegia/corpora-auth";
+import { getSession as webSession } from "@exegia/corpora-auth/web";
 import * as hooks from "@exegia/use-auth";
+assert.equal(webSession, getSession);
 assert.equal(typeof hooks.useSession, "function");
 assert.equal(hooks.getSession, getSession);
 const fromHooks = createRequire(import.meta.resolve("@exegia/use-auth"));

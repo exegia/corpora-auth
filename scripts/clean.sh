@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Remove everything this repo generates: dependencies, build output, Cargo
-# target dirs, Tauri codegen and local automation artifacts.
-#
+# Remove generated dependencies and build output.
 #   ./scripts/clean.sh              # everything, with a size report and a prompt
 #   ./scripts/clean.sh --keep-deps  # build output only, leave node_modules
 #   ./scripts/clean.sh --dry-run    # report what would go, remove nothing
@@ -31,10 +29,6 @@ done
 # Build output, codegen and caches — always in scope.
 BUILD_PATHS=(
   "target"
-  "examples/tauri-app/src-tauri/target"
-  "examples/tauri-app/src-tauri/gen"
-  "examples/tauri-app/dist"
-  "examples/tauri-app/.mcp-artifacts"
   "examples/web-app/dist"
   "react/dist"
   "guest-js/dist"
@@ -48,7 +42,6 @@ DEP_PATHS=(
   "node_modules"
   "ui/node_modules"
   "guest-js/node_modules"
-  "examples/tauri-app/node_modules"
   "examples/web-app/node_modules"
 )
 

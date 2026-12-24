@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getSession,
   onAuthStateChange
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 import { useAuth } from "@/hooks/use-auth";
 import {
   DEFAULT_STEPS,
@@ -10,7 +10,6 @@ import {
   ONBOARDING_METADATA_KEY,
   OnboardingStatusRecord,
   assertValidSteps,
-  describeUpdateUserError,
   encodeStatus,
   getOnboardingStatus,
 } from "@/lib/onboarding";
@@ -140,7 +139,7 @@ export function useOnboardingFlow(
         const result = await auth.updateUser({
           data: { [ONBOARDING_METADATA_KEY]: encodeStatus(record) },
         });
-        if (!result.ok) error = describeUpdateUserError(result.error);
+        if (!result.ok) error = result.error;
       }
       if (!mountedRef.current) return;
       update({
@@ -377,7 +376,7 @@ export function useOnboardingFlow(
         if (!result.ok) {
           // Failure keeps state and prior data (FR-010).
           update({
-            error: describeUpdateUserError(result.error),
+            error: result.error,
             submitting: false,
             state: "profile",
             values: { ...snap.values, ...stepValues },

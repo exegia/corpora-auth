@@ -1,7 +1,7 @@
 # Branching and release
 
 Feature PRs target the active release branch. The release PR targets `main`.
-Apps pin its Git tag in a submodule and use the Rust plugin by path.
+Apps pin its Git tag in a submodule and use the Rust crate by path.
 `make submodule` builds private bindings and hooks for local file dependencies.
 See [installation](../docs/plugin/installation.mdx).
 

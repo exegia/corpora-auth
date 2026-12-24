@@ -1,15 +1,11 @@
 //! US4 tests: password recovery and account management (FR-008).
-//!
-//! Capability-set rejection (FR-013) is enforced by the Tauri permission
-//! layer, not plugin code; it is exercised manually via quickstart Scenario 4
-//! (removing `supabase-auth:allow-update-user` from the example capabilities).
 
 mod common;
 
 use common::*;
+use corpora_auth::engine::{OtpKind, OtpTarget};
+use corpora_auth::error::ErrorKind;
 use serde_json::json;
-use tauri_plugin_supabase_auth::engine::{OtpKind, OtpTarget};
-use tauri_plugin_supabase_auth::error::ErrorKind;
 use wiremock::matchers::{body_partial_json, header, method, path};
 use wiremock::{Mock, ResponseTemplate};
 

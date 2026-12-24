@@ -61,7 +61,7 @@ if [ "$VERIFY" -eq 1 ]; then
     printf "  bun       %s\n" "$(bun --version)"
     printf "  node      %s\n" "$(node --version)"
     printf "  supabase  %s\n" "$(supabase --version)"
-    pkg-config --exists webkit2gtk-4.1 && printf "  webkit2gtk-4.1 present\n"
+    pkg-config --exists dbus-1 && printf "  dbus-1 present\n"
   '
   ok "toolchain verified"
 fi

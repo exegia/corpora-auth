@@ -3,9 +3,9 @@
 mod common;
 
 use common::*;
+use corpora_auth::engine::{OtpKind, OtpTarget};
+use corpora_auth::error::ErrorKind;
 use serde_json::json;
-use tauri_plugin_supabase_auth::engine::{OtpKind, OtpTarget};
-use tauri_plugin_supabase_auth::error::ErrorKind;
 use wiremock::matchers::{body_partial_json, method, path};
 use wiremock::{Mock, ResponseTemplate};
 

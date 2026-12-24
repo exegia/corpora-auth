@@ -13,7 +13,7 @@ export * from "./hooks/use-passkeys";
 export {
   getSession,
   onAuthStateChange,
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 
 // Convenience re-exports from the bindings package
 export type {
@@ -25,7 +25,7 @@ export type {
   PasskeyCapability,
   Session,
   User,
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 
 // Hook prop/result types (`./types`). The bindings re-exports above stay
 // authoritative for the names both surfaces declare (AuthError, User, …):

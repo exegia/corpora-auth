@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   getSession,
   onAuthStateChange,
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 import type { SessionState, UseSessionResult } from "@/types/session";
 
 /**

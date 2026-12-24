@@ -6,7 +6,7 @@ import {
   linkIdentity,
   onAuthStateChange,
   unlinkIdentity
-} from "@exegia/plugin-supabase-auth";
+} from "@exegia/corpora-auth";
 import { useSession } from "@/hooks/use-session";
 import type { IdentitiesStatus, IdentityActionResult, UseIdentitiesResult, Identity, Provider, AuthError  } from "@/types/identities";
 
@@ -67,7 +67,7 @@ export function useIdentities(): UseIdentitiesResult {
   }, [sessionStatus, refresh]);
 
   // Event-driven refresh after successful link/unlink (also from elsewhere
-  // in the app — the plugin emits IDENTITIES_CHANGED globally).
+  // in the app — when a host forwards IDENTITIES_CHANGED).
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;

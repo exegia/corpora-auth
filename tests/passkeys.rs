@@ -6,11 +6,11 @@
 mod common;
 
 use common::*;
+use corpora_auth::ceremony::Availability;
+use corpora_auth::error::ErrorKind;
+use corpora_auth::models::PasskeyFlowStatus;
+use corpora_auth::persistence::SessionStore;
 use serde_json::json;
-use tauri_plugin_supabase_auth::ceremony::Availability;
-use tauri_plugin_supabase_auth::error::ErrorKind;
-use tauri_plugin_supabase_auth::models::PasskeyFlowStatus;
-use tauri_plugin_supabase_auth::persistence::SessionStore;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -460,7 +460,7 @@ async fn passkey_session_lifecycle_parity() {
 async fn capability_reflects_provider_tiers() {
     let (_server, h) = mock_gotrue().await;
 
-    // No provider anywhere (built-ins are installed by the plugin, not here).
+    // No provider anywhere (built-ins are installed by the client, not here).
     let cap = h.core.passkey_capability();
     assert!(!cap.usable);
     assert_eq!(cap.reason.as_deref(), Some("unsupportedPlatform"));

@@ -10,12 +10,7 @@ import { resolveMessage, useAuth, useSession } from "@exegia/use-auth";
  * like: `useSession` for state, `useAuth` for actions, `resolveMessage` for
  * user-facing copy, and markup that belongs entirely to the app.
  *
- * Nothing here is web-specific. The bindings dispatch on the runtime, so this
- * is the same code the Tauri example runs; the one piece of browser setup —
- * `configureWeb(...)` — happens in `frontend.tsx` before this mounts.
- * `usePasskeys` is left out to keep the demo small, not because it is
- * unavailable: it works in a browser too, given a secure context and passkeys
- * enabled on the project.
+ * The host configures authentication before rendering the app.
  */
 export function App() {
   const auth = useAuth();
@@ -73,9 +68,7 @@ export function App() {
     <main className="demo">
       <h1>@exegia/use-auth</h1>
       <p className="muted">
-        Hooks over the plugin bindings. Outside a Tauri window they dispatch to
-        supabase-js and talk to your Supabase project directly — same API, same
-        hooks, no plugin.
+        Sign in to your Supabase project using the browser client.
       </p>
 
       <form onSubmit={submit}>

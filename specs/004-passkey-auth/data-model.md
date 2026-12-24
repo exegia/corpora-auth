@@ -2,13 +2,13 @@
 
 **Branch**: `004-passkey-auth` | **Date**: 2026-07-21
 
-No persisted state in the plugin — passkeys live server-side (metadata) and inside the OS authenticator (private keys); the plugin stores nothing and caches only the process-lifetime capability result. Rust models in `src/models.rs`; TS mirrors in `guest-js/types.ts`. Wire format camelCase.
+No persisted state in the client — passkeys live server-side (metadata) and inside the OS authenticator (private keys); the client stores nothing and caches only the process-lifetime capability result. Rust models in `src/models.rs`; TS mirrors in `guest-js/types.ts`. Wire format camelCase.
 
 ## Passkey
 
 Mapped from GoTrue's `PasskeyListItem` (research R1). No credential/public-key material is ever exposed by the server (`credential_id`/`public_key` are `json:"-"` in GoTrue).
 
-| Plugin field | GoTrue source | Type | Notes |
+| Client field | GoTrue source | Type | Notes |
 |---|---|---|---|
 | `id` | `id` | UUID string | Row key — used for rename/delete |
 | `friendlyName` | `friendly_name` | string? | Auto-derived from authenticator AAGUID at registration; user-settable via rename (≤ 120 chars) |
@@ -32,7 +32,7 @@ Capability covers only what is knowable **without** running a ceremony. Setup th
 
 **`CeremonyOutcome`**: `Completed(credentialJson) | Cancelled | Unsupported(reason)`. `Cancelled` propagates to the command result status, never to an `Error` (FR-009).
 
-The options/credential payloads are passed through as opaque JSON (`options` from the server verbatim to the provider; `credential` from the provider verbatim to the server) — the plugin never parses WebAuthn internals, keeping it insulated from beta-API drift (research R1).
+The options/credential payloads are passed through as opaque JSON (`options` from the server verbatim to the provider; `credential` from the provider verbatim to the server) — the client never parses WebAuthn internals, keeping it insulated from beta-API drift (research R1).
 
 ## Command results (cancellation as status, not error)
 

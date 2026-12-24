@@ -1,175 +1,30 @@
 ---
 title: "Quickstart"
-description: "Install the plugin and bindings, point them at a Supabase project, and sign someone in."
+description: "Read a session in a browser or native Rust app."
 ---
 
-Email/password, magic links and one-time codes work against a fresh local Supabase stack with no extra credentials. OAuth, account linking and passkeys need project configuration described in [Provider setup](/plugin/provider-setup).
+Follow [installation](/plugin/installation) to pin the submodule. Use a Supabase project URL and a public client key. Keep server credentials out of client applications.
 
-## Prerequisites
+## Browser
 
-- A Tauri v2 app with a Rust `src-tauri/` crate
-- A Supabase project (hosted, or a local stack via `supabase start`)
-- Git, Make, Bun and Node.js 24
-
-<Steps>
-<Step title="Install the plugin">
-
-From the app root, pin the plugin, bindings and hooks to one revision.
-
-```bash
-git submodule add https://github.com/exegia/corpora-auth.git vendor/corpora-auth
-git -C vendor/corpora-auth checkout v0.14.0
-git add .gitmodules vendor/corpora-auth
-make -C vendor/corpora-auth submodule
-```
-
-
-```toml src-tauri/Cargo.toml
-[dependencies]
-tauri-plugin-supabase-auth = { path = "../vendor/corpora-auth" }
-```
-
-```rust src-tauri/src/lib.rs
-tauri::Builder::default()
-    .plugin(tauri_plugin_supabase_auth::init())
-```
-
-</Step>
-
-<Step title="Install the frontend packages">
-
-Add these entries to your app’s `package.json` dependencies. Omit `@exegia/use-auth` if you only need the bindings.
-
-```json
-{
-  "dependencies": {
-    "@exegia/plugin-supabase-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
-    "@exegia/use-auth": "file:vendor/corpora-auth/dist-packages/react"
-  }
-}
-```
-
-Run `bun install` and commit the app manifest and lockfile with the submodule pointer. The hooks use the app’s React and React DOM 19.2.8 or later in the 19.x line. Keep the generated `dist-packages/` directories out of Git.
-
-On another machine or in CI, prepare the pinned revision before installing the app.
-
-```bash
-git submodule update --init --recursive
-make -C vendor/corpora-auth submodule
-bun install --frozen-lockfile
-```
-
-</Step>
-
-<Step title="Configure the project">
-
-```json src-tauri/tauri.conf.json
-{
-  "plugins": {
-    "supabase-auth": {
-      "url": "https://your-project.supabase.co",
-      "publishableKey": "your-publishable-or-anon-key"
-    }
-  }
-}
-```
-
-<Warning>
-Never use the service-role key here. It is readable from the app bundle and bypasses row-level security.
-</Warning>
-
-Everything else has defaults — see [Configuration](/plugin/configuration).
-
-</Step>
-
-<Step title="Grant permissions">
-
-```json src-tauri/capabilities/default.json
-{
-  "permissions": ["core:default", "supabase-auth:default"]
-}
-```
-
-`supabase-auth:default` covers the everyday lifecycle. Account mutations such as password reset, profile updates, identity linking and passkey management are opt-in — see [Permissions](/plugin/permissions).
-
-</Step>
-
-<Step title="Sign someone in">
-
-The fastest path from React is the hooks — headless, so the markup is yours:
-
-```tsx
-import { useAuth, useSession } from "@exegia/use-auth";
-
-export default function App() {
-  const { status, user } = useSession();
-  const auth = useAuth();
-
-  if (status === "loading") return <p>Restoring session…</p>;
-  if (status === "signedIn") return <p>Signed in as {user?.email}</p>;
-
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const result = await auth.signIn({ email, password });
-        if (!result.ok) setError(resolveMessage(result.error));
-      }}
-    >
-      {/* your fields */}
-    </form>
-  );
-}
-```
-
-Or call the bindings directly:
+Call `configureWeb` before rendering the app or reading the session.
 
 ```ts
-import {
-  signUp,
-  signInWithPassword,
-  onAuthStateChange,
-} from "@exegia/plugin-supabase-auth";
+import { configureWeb, getSession } from "@exegia/corpora-auth";
 
-await signUp({ email, password });
-await signInWithPassword({ email, password });
-
-const unlisten = await onAuthStateChange(({ event, session }) => {
-  // "SIGNED_IN" | "SIGNED_OUT" | "TOKEN_REFRESHED" | "PASSWORD_RECOVERY" | "IDENTITIES_CHANGED"
+configureWeb({
+  url: import.meta.env.VITE_SUPABASE_URL,
+  anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
 });
+const session = await getSession();
 ```
 
-And from Rust, symmetrically:
+The result is `null` when signed out. If your app already uses Supabase, pass `configureWeb({ client: supabase.auth })` instead to share the session and refresh timer.
 
-```rust
-use tauri_plugin_supabase_auth::SupabaseAuthExt;
+## Rust
 
-let auth = app.supabase_auth();
-let session = auth.sign_in_with_password("person@example.com", "correct horse battery").await?;
-auth.on_auth_state_change(|payload| println!("auth: {:?}", payload.event));
-```
+Build the [Rust client](/plugin/rust-api) inside a Tokio runtime. After `build().await` completes, `auth.session().await` returns the restored session if one is available.
 
-</Step>
-</Steps>
+## React
 
-## Try the example app
-
-The repository ships a runnable multi-window demo wired to every block against a local Supabase stack.
-
-```bash
-git clone https://github.com/exegia/corpora-auth && cd corpora-auth
-make setup                # bun install + toolchain preflight
-make supabase-up          # local stack; mail UI at http://127.0.0.1:54324
-make -C examples/tauri-app dev
-```
-
-## Next steps
-
-<Columns cols={2}>
-  <Card title="Handle errors" icon="triangle-alert" href="/plugin/errors">
-    Every rejection is a structured `AuthError` with a switchable `kind`.
-  </Card>
-  <Card title="Add social sign-in" icon="globe" href="/plugin/oauth">
-    How the loopback + PKCE round-trip works, and what to allow-list.
-  </Card>
-</Columns>
+After browser setup, use [useSession](/components/hooks#usesession) in your components. The [web example](https://github.com/exegia/corpora-auth/tree/main/examples/web-app) demonstrates the setup.

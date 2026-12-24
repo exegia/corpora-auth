@@ -45,7 +45,7 @@ jobs:
       # The crate is not on crates.io yet. Without the token this writes a note
       # to the job summary and succeeds — a permanently-red release step would
       # only train everyone to ignore it.
-      - name: Publish tauri-plugin-supabase-auth
+      - name: Publish corpora-auth
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: make publish-crate
