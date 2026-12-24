@@ -1,27 +1,9 @@
 # Branching and release
 
-Three long-lived things: `main`, the registries, and the tags. Everything else
-is temporary.
-
-```
-feat/add-otp ──PR──> release/v0.7.0 ──PR──> main ──> crates.io + npm + tag v0.7.0
-   (deleted on merge)   (deleted on release)          (opens release/v0.8.0)
-```
-
-One version number ships three artifacts, always in lockstep:
-
-| Path        | Artifact                       | Registry                      |
-| ----------- | ------------------------------ | ----------------------------- |
-| `src/`      | `tauri-plugin-supabase-auth`   | crates.io                     |
-| `guest-js/` | `@exegia/plugin-supabase-auth` | npmjs.org **and** GH Packages |
-| `react/`    | `@exegia/use-auth`             | npmjs.org                     |
-
-The bindings go to both registries from a single `make publish-bindings`, and
-`make publish-verify` then asserts the two agree before anything is tagged.
-`@exegia/use-auth` is public on npmjs and pins the bindings exactly, so a
-consumer who maps `@exegia` at npmjs with no token must be able to resolve both
-halves from there — publishing the bindings to GitHub Packages alone left the
-hooks installable but not resolvable (issue #60).
+Feature PRs target the active release branch. The release PR targets `main`.
+Apps pin its Git tag in a submodule and use the Rust plugin by path.
+`make submodule` builds private bindings and hooks for local file dependencies.
+See [installation](../docs/plugin/installation.mdx).
 
 ## Feature branches
 
@@ -46,13 +28,11 @@ different numbers and nothing downstream can tell.
 
 Exactly one is open at a time. It is cut automatically after each release, and
 its draft PR into `main` accumulates changes as features land. Marking that PR
-ready for review runs the suite plus a real `make pack`, uploaded as an
-artifact.
+ready for review runs the suite plus `make test-submodule` in a clean consumer.
 
 ## `main`
 
-No direct pushes; PRs only from `release/vX.Y.Z`. Merging one publishes all
-three artifacts, creates the `vX.Y.Z` tag and GitHub Release, deletes the
+No direct pushes; PRs only from `release/vX.Y.Z`. Merging one optionally publishes the Rust crate, creates the `vX.Y.Z` tag and GitHub Release, deletes the
 release branch and opens the next one (minor bump by default).
 
 ## Workflows
@@ -73,7 +53,7 @@ own, the worst case is a missing review; inside `pr.yml` it would take `guard`
 and `check` with it.
 
 `check` is one ubuntu job running `make ci` (fmt, clippy, tsc, the Rust and hook
-suites, both npm builds, and `cargo publish --dry-run` for the crate).
+suites, both frontend builds, and `cargo publish --dry-run` for the crate).
 `check-windows` and `check-macos` exist because `src/ceremony/{windows,macos}.rs`
 are `cfg`-gated and reach no compiler otherwise; they run clippy and `cargo test`
 only. macOS runners bill at 10x.
@@ -113,12 +93,12 @@ make ci                            # what CI runs on a pull request
 make version:next BUMP=patch       # what the next release would be called
 make version:check                 # do the three manifests agree?
 make release:notes RANGE=origin/main..HEAD
-make pack                          # the tarballs, exactly as published
+make test-submodule                # install from local paths and import
 make rulesets:diff                 # rulesets GitHub actually has
 make rulesets:apply                # push .github/rulesets/*.json
 ```
 
-`make publish:*` and `make release:tag` are idempotent — a version already on a
+`make publish:crate` and `make release:tag` are idempotent — a version already on a
 registry, or a tag already released, is skipped rather than failed. That is what
 makes re-running a partly-failed release safe.
 
@@ -126,14 +106,13 @@ makes re-running a partly-failed release safe.
 
 | Name                                               | Where             | Used by                            |
 | -------------------------------------------------- | ----------------- | ---------------------------------- |
-| `NPM_TOKEN`                                        | repository        | publishing `@exegia/use-auth`      |
-| `GITHUB_TOKEN`                                     | automatic         | publishing the bindings to GHCR npm |
+| `GITHUB_TOKEN` | automatic | creating the GitHub release |
 | `CARGO_REGISTRY_TOKEN`                             | **not set yet**   | publishing the crate to crates.io  |
 | `AUTOMATION_APP_ID` / `AUTOMATION_APP_PRIVATE_KEY` | organization      | opening PRs and branches           |
 | `CLAUDE_CODE_OAUTH_TOKEN`                          | organization      | the AI review (optional)           |
 
 Without `CARGO_REGISTRY_TOKEN` the crate publish writes a note to the job
-summary and succeeds — the two npm packages still ship. Without
+summary and succeeds — the Git release still ships. Without
 `CLAUDE_CODE_OAUTH_TOKEN` the review job skips the same way. Neither leaves a
 permanently-red check.
 
@@ -157,18 +136,3 @@ This flow replaced `dev → next → main` and its five workflows (`ci.yml`,
    entirely untested branches — nothing runs on a PR into either any more.
 2. **App installation**, as above.
 3. **Bootstrap** the first release branch with the manual dispatch.
-
-Two publishing facts worth knowing before the first release:
-
-- **No npm provenance.** corpora-ui publishes with `npm publish --provenance`;
-  this repo publishes with `bun publish`, which has no equivalent flag, because
-  bun is what correctly strips the `workspace:*` dependency on the bindings.
-- **`NPM_TOKEN` has to be allowed to create a *new* package.**
-  `@exegia/use-auth` has shipped to npmjs since v0.7.0, but
-  `@exegia/plugin-supabase-auth` has never existed there — v0.8.0 is its first
-  publish. A granular token scoped to selected packages 403s on a name it has
-  never seen, which fails the bindings step before the hooks are published at
-  all. `npm access list packages` with that token in hand says what it may
-  write; it needs the whole `@exegia` scope, or that name added explicitly.
-  Publishing runs *before* tagging on purpose, so a failure leaves no tag
-  pointing at a version nobody can install.

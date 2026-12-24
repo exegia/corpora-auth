@@ -46,7 +46,7 @@
     },
     "guest-js": {
       "name": "@exegia/plugin-supabase-auth",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@supabase/auth-js": "^2.111.0",
         "@tauri-apps/api": "^2.11.1",
@@ -58,7 +58,7 @@
     },
     "react": {
       "name": "@exegia/use-auth",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "dependencies": {
         "@exegia/plugin-supabase-auth": "workspace:*",
         "zod": "^4.4.3",

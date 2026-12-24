@@ -3,7 +3,7 @@ title: "Repository commands"
 description: "Every make target in the repository task runner: setup, running the examples, building the three artifacts, the test suites, quality gates, the local Supabase stack, and cleaning."
 ---
 
-This page is for working *in* this repository. If you are consuming the published packages instead, [Quickstart](/quickstart) is the page you want.
+This page is for working *in* this repository. If you are integrating the submodule instead, [Quickstart](/quickstart) is the page you want.
 
 The root `Makefile` is the task runner. Running `make` with no target prints the same index this page documents:
 
@@ -58,7 +58,7 @@ That is why `dev:web` and `start:web` depend on `build:ui` while `dev:tauri` and
 
 | Target | What it does |
 | --- | --- |
-| `make build` | Build every publishable artifact |
+| `make build` | Build bindings and hooks, then check the Rust crate |
 | `make build:bindings` | Build `@exegia/plugin-supabase-auth` (tsup, esm + cjs + dts) |
 | `make build:ui` | Build `@exegia/use-auth` into `react/dist` (needs the bindings' dist) |
 | `make build:plugin` | Verify the Rust crate packages cleanly for crates.io (`cargo publish --dry-run`) |
@@ -67,15 +67,10 @@ That is why `dev:web` and `start:web` depend on `build:ui` while `dev:tauri` and
 | `make build:web` | Build the web example's frontend bundle |
 | `make build:docker` | Build the Linux CI toolchain image |
 | `make docker:shell` | Build the image and open a shell in it with the repo mounted |
-| `make pack` | Produce inspectable npm tarballs in `dist-packages/` |
+| `make submodule` | Build private file dependencies in `dist-packages/` |
+| `make test-submodule` | Verify both packages from an isolated consumer |
 
-`make build` chains the three publishable artifacts in dependency order: bindings, then the hooks package, then the crate package check.
-
-<Note>
-`build:plugin` and `pack` only *verify* that a release would work. Neither publishes anything — releases happen when a `release/vX.Y.Z` PR merges into `main`, via the `publish:*` targets.
-
-`pack` exists because `bun pm pack` does not apply `publishConfig` field overrides, so packing `@exegia/use-auth` naively yields a tarball still pointing at `./src/index.ts`. `scripts/pack.sh` mirrors the rewrite that the release workflow performs.
-</Note>
+The Rust package check uses a dry run. Only release CI can publish the crate.
 
 The Docker targets reproduce the Linux CI toolchain (Rust, webkit2gtk, bun, node, the Supabase CLI) so the Linux build is reachable from macOS. The image is for local use; CI itself runs on `runs-on`, not inside it.
 
@@ -130,27 +125,20 @@ Every step in `.github/workflows/*.yml` is one of these targets, so anything CI 
 | `make pr:guard` | Validate a PR's base, branch name, title and version lockstep (env: `BASE`, `HEAD`, `TITLE`) |
 | `make version:current` | Print the version the three manifests declare |
 | `make version:next` | Print the version after the newest `vX.Y.Z` tag (env: `BUMP`) |
-| `make version:set` | Write `VERSION` into both packages and the crate, refresh both lockfiles |
+| `make version:set` | Write `VERSION` into both packages and the crate, refresh the lockfiles |
 | `make version:check` | Fail unless both packages and the crate agree on one version |
 | `make release:notes` | Print a markdown changelog for `RANGE` |
 | `make release:pr` | Open or refresh the draft release PR into `main` (env: `BRANCH`) |
 | `make release:branch` | Cut `release/v<next>` from `main` with the versions bumped |
 | `make release:delete` | Delete a remote branch, tolerating one already gone (env: `BRANCH`) |
 | `make release:tag` | Tag `v<version>` and publish the GitHub Release |
-| `make publish` | Publish all three artifacts — CI only, needs registry tokens |
-| `make publish:bindings` | Publish `@exegia/plugin-supabase-auth` to GitHub Packages |
-| `make publish:ui` | Publish `@exegia/use-auth` to npmjs.org |
 | `make publish:crate` | Publish the crate to crates.io (skips without `CARGO_REGISTRY_TOKEN`) |
 | `make rulesets:diff` | List the rulesets GitHub currently has |
 | `make rulesets:apply` | Push `.github/rulesets/*.json` to GitHub, matched by name |
 
 <Note>
-One version number covers all three artifacts. `version:set` writes `guest-js/package.json`, `react/package.json` and `Cargo.toml`, then regenerates `bun.lock` — a plain `bun install` does not re-resolve a workspace member's pinned version, and a stale pin ships the hooks package depending on an old copy of the bindings.
+The plugin, bindings and hooks share one version. Release CI creates the Git tag used by submodule consumers.
 </Note>
-
-<Warning>
-`publish:*` is for CI. Each target writes a registry-scoped `$HOME/.npmrc` for the duration of one publish and restores whatever was there before, but it still needs a real token in `NODE_AUTH_TOKEN` and publishes for real. Use `make pack` to inspect what a release would ship.
-</Warning>
 
 ## Local Supabase stack
 

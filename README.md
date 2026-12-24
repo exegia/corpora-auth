@@ -32,12 +32,23 @@ Desktop auth is fiddly: token storage that isn't a plain-text JSON file, OAuth r
 
 ## 🚀 Quickstart
 
-**1. The plugin (Rust)**
+**1. Pin the submodule**
+
+From the app root, pin the plugin, bindings and hooks to one revision.
+
+```bash
+git submodule add https://github.com/exegia/corpora-auth.git vendor/corpora-auth
+git -C vendor/corpora-auth checkout v0.14.0
+git add .gitmodules vendor/corpora-auth
+make -C vendor/corpora-auth submodule
+```
+
+For a Tauri app, use the same checkout for Rust. Browser apps can skip this Rust step and [configure the web transport](./react/README.md#web-vs-tauri).
 
 ```toml
 # src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-supabase-auth = { git = "https://github.com/exegia/corpora-auth" }
+tauri-plugin-supabase-auth = { path = "../vendor/corpora-auth" }
 ```
 
 ```rust
@@ -48,14 +59,26 @@ tauri::Builder::default()
 
 **2. The frontend packages**
 
-Both are published to the public npm registry and install with no registry configuration and no token:
+Add these entries to your app’s `package.json` dependencies. Omit `@exegia/use-auth` if you only need the bindings.
 
-```bash
-bun add @exegia/use-auth              # the React hooks — pulls the bindings in with them
-bun add @exegia/plugin-supabase-auth  # or the typed bindings on their own
+```json
+{
+  "dependencies": {
+    "@exegia/plugin-supabase-auth": "file:vendor/corpora-auth/dist-packages/guest-js",
+    "@exegia/use-auth": "file:vendor/corpora-auth/dist-packages/react"
+  }
+}
 ```
 
-`@exegia/plugin-supabase-auth` is also published to GitHub Packages at the same version, for consumers that already map the `@exegia` scope there. Every release goes to both, and CI refuses to tag one where they disagree.
+Run `bun install` and commit the app manifest and lockfile with the submodule pointer. The hooks use the app’s React and React DOM 19.2.8 or later in the 19.x line. Keep the generated `dist-packages/` directories out of Git.
+
+On another machine or in CI, prepare the pinned revision before installing the app.
+
+```bash
+git submodule update --init --recursive
+make -C vendor/corpora-auth submodule
+bun install --frozen-lockfile
+```
 
 **3. Your Supabase project**
 
@@ -209,16 +232,16 @@ make check                # cargo fmt --check, clippy, tsc --noEmit
 
 | Target                                                     | What it does                                                                |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `make build`                                               | Every publishable artifact: bindings → hooks → crate package check         |
-| `make build:bindings` / `build:ui`                         | The two npm packages (`@exegia/plugin-supabase-auth`, `@exegia/use-auth`)    |
+| `make build`                                               | Local builds and checks for bindings → hooks → crate package check         |
+| `make build:bindings` / `build:ui`                         | The bindings and hooks (`@exegia/plugin-supabase-auth`, `@exegia/use-auth`)    |
 | `make build:plugin`                                        | `cargo publish --dry-run` + a report of what ships in the crate tarball     |
-| `make pack`                                                | npm tarballs into `dist-packages/` so you can inspect them before a release |
+| `make submodule`                                                | Build the app’s two local file dependencies |
 | `make test:rust` / `test:ui` / `test:e2e` / `test:example` | One suite at a time                                                         |
 | `make clean` / `clean:build` / `clean:dry`                 | Remove everything generated / build output only / just report               |
 
 `test:ui` builds the bindings first — the UI suite resolves `@exegia/plugin-supabase-auth` through `guest-js/dist`, so it fails on a fresh checkout without that step.
 
-Publishing stays in [`.github/workflows/release.yml`](./.github/workflows/release.yml), which runs when a `release/vX.Y.Z` PR merges into `main`: it publishes the crate to crates.io, `@exegia/plugin-supabase-auth` to GitHub Packages and `@exegia/use-auth` to the public npm registry, all at the one version the branch carries, then tags and cuts the next release branch. See [`.github/WORKFLOW.md`](./.github/WORKFLOW.md). The `build:*` and `pack` targets only verify that a release would work.
+[Release CI](./.github/workflows/release.yml) creates a GitHub release and opens the next branch. The optional crates.io step runs only when configured. See [the workflow guide](./.github/WORKFLOW.md).
 
 The example app has its own task runner: `make -C examples/tauri-app help`. Design docs (spec, plan, research, contracts) live in [`specs/`](./specs).
 

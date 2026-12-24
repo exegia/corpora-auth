@@ -8,9 +8,8 @@
 
 SHELL := /bin/bash
 
-MAKEFILE_PATH := $(abspath $(lastword $(MAKEFILE_LIST)))
-APP_DIR       := $(patsubst %/,%,$(dir $(MAKEFILE_PATH)))
-REPO_ROOT     := $(abspath $(APP_DIR)/../..)
+APP_DIR       := $(CURDIR)
+REPO_ROOT     := $(shell cd ../.. && pwd)
 SCRIPTS       := $(APP_DIR)/scripts
 TAURI_DIR     := $(APP_DIR)/src-tauri
 MCP_CONFIG    := $(TAURI_DIR)/tauri.mcp.conf.json
@@ -41,7 +40,7 @@ help: ## Show this help
 	@awk 'BEGIN {FS = ":.*?## "} \
 		/^# -+ [a-z]/ { sub(/^# -+ /, ""); printf "\n  \033[1m%s\033[0m\n", $$0; next } \
 		/^[a-zA-Z0-9_-]+:.*?## / { printf "    \033[36m%-24s\033[0m %s\n", $$1, $$2 }' \
-		$(MAKEFILE_PATH)
+		"$(APP_DIR)/Makefile"
 	@echo ""
 
 # ---------------------------------------------------------------- setup

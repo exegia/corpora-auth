@@ -1,6 +1,7 @@
 {
   "name": "@exegia/use-auth",
-  "version": "0.13.0",
+  "version": "0.14.0",
+  "private": true,
   "description": "React hooks for tauri-plugin-supabase-auth",
   "type": "module",
   "main": "./src/index.ts",
@@ -38,24 +39,9 @@
     "tsc-alias": "^1.9.1"
   },
   "license": "MIT OR Apache-2.0",
-  "files": [
-    "dist"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/exegia/corpora-auth.git",
     "directory": "react"
-  },
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org",
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts",
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "import": "./dist/index.js"
-      }
-    }
   }
 }
