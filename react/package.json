@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@exegia/plugin-supabase-auth": "workspace:*",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
     "react": "^19.2.8",
