@@ -43,7 +43,16 @@ cmd_check() {
   local a b c
   a="$(pkg_version guest-js)"; b="$(pkg_version react)"; c="$(crate_version)"
   if [ "$a" = "$b" ] && [ "$b" = "$c" ]; then
-    ok "all three declare $a"
+    bun -e '
+      const lock = Bun.JSONC.parse(await Bun.file("bun.lock").text());
+      for (const name of ["guest-js", "react"]) {
+        if (lock.workspaces[name]?.version !== process.argv[1]) {
+          console.error("Stale bun.lock version for " + name + ". Run bun install --lockfile-only.");
+          process.exit(1);
+        }
+      }
+    ' "$a" || return 1
+    ok "manifests and Bun workspaces agree on $a"
     return 0
   fi
   fail "versions disagree"
@@ -86,6 +95,7 @@ cmd_set() {
   cargo update --workspace --quiet
   cargo update --workspace --quiet --manifest-path examples/tauri-app/src-tauri/Cargo.toml
   bun install --lockfile-only
+  cmd_check
   ok "lockfiles updated"
   echo ""
 }
