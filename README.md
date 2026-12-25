@@ -1,4 +1,12 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.svg">
+    <img src="docs/images/light.svg" alt="Corpora" width="96">
+  </picture>
+
 # Corpora Auth
+
+</div>
 
 Supabase authentication for Rust applications and browsers. Both clients support password and OTP flows, OAuth, session refresh, account linking and passkeys.
 
