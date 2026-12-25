@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.svg">
-    <img src="docs/images/light.svg" alt="Corpora" width="96">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/corpora-dark.svg">
+    <img src="docs/images/corpora-light.svg" alt="Corpora" width="320">
   </picture>
 
 # Corpora Auth
