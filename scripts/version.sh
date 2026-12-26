@@ -90,6 +90,18 @@ cmd_set() {
   ' Cargo.toml > Cargo.toml.tmp && mv Cargo.toml.tmp Cargo.toml
   ok "Cargo.toml"
 
+  if [ -f CITATION.cff ]; then
+    tmp="$(mktemp)"
+    awk -v ver="$version" -v d="$(date -u +%Y-%m-%d)" '
+      /^version:/       { print "version: " ver;     vd = 1; next }
+      /^date-released:/ { print "date-released: " d; dd = 1; next }
+      { print }
+      END { if (!vd) print "version: " ver; if (!dd) print "date-released: " d }
+    ' CITATION.cff > "$tmp"
+    cat "$tmp" > CITATION.cff; rm -f "$tmp"
+  fi
+  [ ! -f CITATION.cff ] || ok "CITATION.cff"
+
   # A release changes only the workspace versions. Keep the dependency graph
   # pinned in the Rust and Bun lockfiles.
   cargo update --workspace --quiet
