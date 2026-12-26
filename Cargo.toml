@@ -1,6 +1,6 @@
 [package]
 name = "corpora-auth"
-version = "0.15.0"
+version = "0.16.0"
 authors = ["Emmanuel De Freitas"]
 description = "Supabase authentication, persistent sessions and native passkeys for Rust applications"
 edition = "2021"

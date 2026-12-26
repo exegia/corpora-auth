@@ -96,12 +96,12 @@
     "family": "Ubuntu"
   },
   "logo": {
-    "light": "/docs/images/light.png",
-    "dark": "/docs/images/dark.png",
+    "light": "/docs/images/light.svg",
+    "dark": "/docs/images/dark.svg",
     "href": "https://www.exegia.co"
   },
   "favicon": {
-    "light": "/docs/images/favico-light.png",
-    "dark": "/docs/images/favico-dark.png"
+    "light": "/docs/images/favicon-light.svg",
+    "dark": "/docs/images/favicon-dark.svg"
   }
 }
