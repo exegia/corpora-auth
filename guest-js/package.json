@@ -1,6 +1,6 @@
 {
   "name": "@exegia/corpora-auth",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "description": "Browser authentication and passkeys for Supabase",
   "type": "module",
