@@ -8,10 +8,11 @@
 
 </div>
 
-Supabase authentication for Rust applications and browsers. Both clients support password and OTP flows, OAuth, session refresh, account linking and passkeys.
+Supabase authentication for Rust, Swift and browser apps. The clients support password and OTP flows, OAuth, session refresh, account linking and passkeys.
 
 | Client | Start here |
 | --- | --- |
+| `CorporaAuth` | [Add the local Swift package](swift/README.md) for iOS 16+ and macOS 13+ |
 | `corpora-auth` | [Build a Rust client](docs/plugin/rust-api.mdx) with Tokio and native session storage |
 | `@exegia/corpora-auth` | [Configure the browser client](docs/quickstart.mdx) with Supabase |
 | `@exegia/use-auth` | [Use React hooks](react/README.md) for sessions, onboarding, identities and passkeys |

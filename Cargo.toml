@@ -11,7 +11,7 @@ repository = "https://github.com/exegia/corpora-auth"
 # `make build:crate` prints the resulting file list, so this stays honest.
 exclude = [
   "/examples", "/react", "/dist-packages", "/guest-js", "/node_modules", "/.github", "/assets",
-  "/docs", "/specs", "/.specify", "/.claude", "/scripts", "/supabase",
+  "/swift", "/docs", "/specs", "/.specify", "/.claude", "/scripts", "/supabase",
   "/skills", "/skills-lock.json",
   "/Makefile", "/package.json", "/bun.lock", "/CLAUDE.md",
   "/.prettierrc", "/.prettierignore",
