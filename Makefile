@@ -110,11 +110,15 @@ test-submodule: submodule ## Install both packages in a clean consumer and load 
 # ---------------------------------------------------------------- test
 
 .PHONY: test
-test: test-rust test-ui ## Run every offline suite (Rust + UI)
+test: test-rust test-ui ## Run every offline suite on this host (Rust + UI)
 
 test\:rust: test-rust ## cargo test for the auth crate
 test-rust:
 	@cd "$(REPO_ROOT)" && cargo test
+
+test\:swift: test-swift ## SwiftPM tests for the native Apple client
+test-swift:
+	@cd "$(REPO_ROOT)/swift" && swift test
 
 test\:bindings: test-bindings ## Run @exegia/corpora-auth's test script
 test-bindings:
