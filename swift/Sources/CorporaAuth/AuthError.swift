@@ -37,6 +37,10 @@ public struct AuthError: Error, Codable, Sendable, LocalizedError, Equatable {
 extension AuthError {
   static func map(_ error: any Error) -> AuthError {
     if let error = error as? AuthError { return error }
+    if let error = error as? URLError {
+      let kind: AuthErrorKind = error.code == .cancelled ? .oauthFlowInterrupted : .network
+      return AuthError(kind: kind, message: error.localizedDescription)
+    }
     let description: String
     let text: String
     let retryAfterSeconds: UInt64?

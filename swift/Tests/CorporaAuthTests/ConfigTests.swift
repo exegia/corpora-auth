@@ -46,6 +46,13 @@ final class ConfigTests: XCTestCase {
     XCTAssertThrowsError(try AuthConfig(url: URL(string: "https://project.supabase.co")!, publishableKey: "  ").validate())
   }
 
+  func testURLLoadingErrorsUseTypedCodes() {
+    XCTAssertEqual(AuthError.map(URLError(.cannotFindHost)).kind, .network)
+    let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
+    XCTAssertEqual(AuthError.map(offline).kind, .network)
+    XCTAssertEqual(AuthError.map(URLError(.cancelled)).kind, .oauthFlowInterrupted)
+  }
+
   func testErrorClassificationKeepsInvalidCredentialsTyped() {
     let error = AuthError.map(NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "invalid_credentials"]))
     XCTAssertEqual(error.kind, .invalidCredentials)
