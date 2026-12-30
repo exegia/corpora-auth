@@ -23,8 +23,9 @@ final class OAuthBrowser: NSObject, ASWebAuthenticationPresentationContextProvid
       && url.user == nil && url.password == nil && url.fragment == nil
   }
 
-  nonisolated static func matches(_ result: URL, callback: URL) -> Bool {
-    isAppCallback(callback) && result.scheme?.lowercased() == callback.scheme?.lowercased()
+  nonisolated static func matches(_ result: URL, callback: URL, allowUniversalLink: Bool = false) -> Bool {
+    let universal = allowUniversalLink && callback.scheme?.lowercased() == "https" && callback.host != nil
+    return (universal || isAppCallback(callback)) && result.scheme?.lowercased() == callback.scheme?.lowercased()
       && result.host?.lowercased() == callback.host?.lowercased()
       && result.port == callback.port && result.path == callback.path
       && result.user == nil && result.password == nil

@@ -147,6 +147,19 @@ public final class SupabaseAuth: Sendable {
     catch { throw AuthError.map(error) }
   }
 
+  /// Finish an email link with the same client's PKCE state. The expected
+  /// destination must come from trusted app configuration, never the link itself.
+  @discardableResult
+  public func session(from url: URL, redirectTo: URL? = nil) async throws -> AuthSession {
+    guard let target = redirectTo ?? config.oauth.redirectURL,
+      OAuthBrowser.matches(url, callback: target, allowUniversalLink: true)
+    else {
+      throw AuthError(kind: .configuration, message: "Unexpected authentication callback.")
+    }
+    do { return AuthSession(try await client.auth.session(from: url)) }
+    catch { throw AuthError.map(error) }
+  }
+
   public func resetPasswordForEmail(_ email: String, redirectTo: URL? = nil) async throws {
     do { try await client.auth.resetPasswordForEmail(email, redirectTo: redirectTo) }
     catch { throw AuthError.map(error) }

@@ -70,6 +70,16 @@ Cancel the task when the owner view model or app service is discarded. Event pay
 
 All network methods throw `AuthError`. Its `kind` is one of `invalidCredentials`, `emailAlreadyRegistered`, `emailNotConfirmed`, `otpExpired`, `network`, `configuration`, `sessionExpired`, `oauthFlowInterrupted`, `rateLimited`, `permissionDenied`, `identityAlreadyLinked`, `lastSignInMethod`, `passkeyChallengeExpired`, `passkeyVerificationFailed`, `passkeyUnsupported`, or `unknown`. Keep `message` for logs and developer diagnostics; use app-owned text in UI.
 
+## Email links and password recovery
+
+Set `oauth.redirectURL` to the registered app callback or HTTPS universal link.
+When the app receives a sign-in or recovery link, call `try await auth.session(from: url)`
+with the same session store used to request the email. If you overrode the destination
+for that request, pass the same trusted `redirectTo:` value here. Never derive the
+expected destination from the received link. After a successful recovery exchange,
+collect the new password and call `try await auth.updateUser(password: newPassword)`.
+An in-memory client must stay alive throughout the exchange.
+
 ## OAuth and account linking
 
 Configure a redirect URL with a custom app scheme in `Info.plist` and in **Authentication → URL Configuration → Redirect URLs** in Supabase. Pass the active app window as `presentationAnchor` on the main actor. The client opens a native system authentication session and Supabase handles PKCE. `cancelOAuthFlow()` cancels an active sign-in. `linkIdentity` uses the same native provider flow and returns the refreshed identity list.

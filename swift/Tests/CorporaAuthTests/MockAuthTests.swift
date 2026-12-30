@@ -36,6 +36,31 @@ final class MockAuthTests: XCTestCase {
     return URLSession(configuration: configuration)
   }
 
+  func testRecoveryLinkExchangesCodeOnlyAtConfiguredDestination() async throws {
+    let target = URL(string: "https://app.example.test/recovery")!
+    let auth = try await AuthBuilder(
+      identifier: "test.recovery",
+      config: AuthConfig(url: URL(string: "https://project.supabase.test")!,
+                         publishableKey: "test-publishable-key", sessionPersistence: .none,
+                         oauth: OAuthConfig(redirectURL: target))
+    ).urlSession(mockSignIn()).build()
+    MockAuthURLProtocol.setResponse(status: 200, body: "{}")
+    try await auth.resetPasswordForEmail("reader@example.test")
+    _ = mockSignIn()
+    do {
+      try await auth.session(from: URL(string: "https://other.example.test/recovery?code=example")!)
+      XCTFail("Unexpected callback accepted")
+    } catch let error as CorporaAuth.AuthError {
+      XCTAssertEqual(error.kind, .configuration)
+    }
+    XCTAssertNil(MockAuthURLProtocol.lastRequest)
+    let session = try await auth.session(from: URL(string: "https://app.example.test/recovery?code=example")!)
+    XCTAssertEqual(session.user.id, accountID)
+    XCTAssertEqual(auth.currentUser?.id, accountID)
+    XCTAssertEqual(MockAuthURLProtocol.lastRequest?.url?.path, "/auth/v1/token")
+    XCTAssertEqual(MockAuthURLProtocol.lastRequest?.url?.query, "grant_type=pkce")
+  }
+
   func testEphemeralSessionIsAvailableOnlyToItsClient() async throws {
     let builder = AuthBuilder(
       identifier: "test.ephemeral",
