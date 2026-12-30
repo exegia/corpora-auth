@@ -6,8 +6,8 @@ authors:
 - family-names: De Freitas
   given-names: Emmanuel
 repository-code: https://github.com/exegia/corpora-auth
-url: https://exegia.mintlify.site
-abstract: Supabase authentication plugin for Tauri v2 with a coss ui auth kit.
+url: https://docs.exegia.co/auth
+abstract: Supabase authentication clients for Rust, Swift, browsers and React.
 license: Apache-2.0
-version: 0.15.0
-date-released: '2026-12-24'
+version: 0.17.0
+date-released: '2026-12-30'
