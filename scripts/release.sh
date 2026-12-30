@@ -136,7 +136,7 @@ cmd_branch() {
 
   git checkout --quiet -B "$branch" origin/main
   "$VERSION_SH" set "$version"
-  git add guest-js/package.json react/package.json Cargo.toml Cargo.lock bun.lock
+  git add guest-js/package.json react/package.json Cargo.toml Cargo.lock bun.lock CITATION.cff
   git commit --quiet -m "chore(release): open v$version"
   git push --quiet -u origin "$branch"
   ok "opened $branch"

@@ -1,6 +1,6 @@
 [package]
 name = "corpora-auth"
-version = "0.16.0"
+version = "0.17.0"
 authors = ["Emmanuel De Freitas"]
 description = "Supabase authentication, persistent sessions and native passkeys for Rust applications"
 edition = "2021"
@@ -11,7 +11,7 @@ repository = "https://github.com/exegia/corpora-auth"
 # `make build:crate` prints the resulting file list, so this stays honest.
 exclude = [
   "/examples", "/react", "/dist-packages", "/guest-js", "/node_modules", "/.github", "/assets",
-  "/docs", "/specs", "/.specify", "/.claude", "/scripts", "/supabase",
+  "/swift", "/docs", "/specs", "/.specify", "/.claude", "/scripts", "/supabase",
   "/skills", "/skills-lock.json",
   "/Makefile", "/package.json", "/bun.lock", "/CLAUDE.md",
   "/.prettierrc", "/.prettierignore",
